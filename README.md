@@ -35,9 +35,6 @@ Vercel with `app` as the root directory. The service worker adds the headers eng
 
 Needs JDK 17+, the Android SDK with an NDK, and Rust.
 
-> **Not yet tried on a phone.** The builds compile, and unpacking, the Android binding and the engine were tested
-> separately. The screens, the voice keyboard and the share sheet still need a first run on a real device.
-
 ```bash
 cd app && npm run build && cd ..
 export ANDROID_HOME=...
@@ -61,6 +58,7 @@ app/                 the interface, one code base for every platform (Preact, Ty
 android/             Android shell: pages, share sheet, VoiceKeyboard.kt
 engine/tinyasr/      the library, unmodified, from commit c2e03f2
 engine/jni/          its Android binding
+engine/web/          its browser build (build.sh, needs nightly Rust)
 tools/pack.py        makes language packs; make-pack.sh rebuilds both from upstream
 ```
 
@@ -74,7 +72,8 @@ Download, resume, switching and passing the pack on as a file follow from the li
 ### Releasing
 
 1. Raise `version` in `app/package.json` and add an entry on top of `app/public/releases.json`.
-2. Build, then attach the lite APK to a GitHub release under the name `dimts-android-lite.apk`.
+2. On GitHub: Actions, **Release**, Run workflow. It builds, signs and publishes both APKs (`.github/workflows/release.yml`).
+   Once, before the first time, add the repository secrets `KEYSTORE_BASE64` (the key file as base64) and `KEYSTORE_PASSWORD`.
 
 The web app notices a new version by itself and starts it when nobody is in the middle of something. The Android app shows
 the notes and offers the 1.3 MB APK; downloaded languages stay.

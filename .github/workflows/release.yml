@@ -1,0 +1,54 @@
+# Builds the Android apps, signs them and publishes a release for the version in app/package.json.
+# Start it by hand: Actions, Release, Run workflow. Needs two repository secrets (Settings, Secrets and variables, Actions):
+#   KEYSTORE_BASE64    the signing key file, as base64
+#   KEYSTORE_PASSWORD  its password
+name: Release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: |
+          v=$(node -p 'require("./app/package.json").version')
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "::error::v$v is already released. Raise the version in app/package.json first."; exit 1; fi
+          node -e 'const r=require("./app/public/releases.json")[0]; if(r.version!==process.argv[1]) throw "releases.json has no notes for "+process.argv[1]; require("fs").writeFileSync("notes.md", r.notes.en.map(n=>"- "+n).join("\n")+"\n\n**Android:** `dimts-android-full.apk` has Amharic inside. `dimts-android-lite.apk` is about 1 MB and downloads its language once.\n")' "$v"
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then echo "::error::Add the secrets KEYSTORE_BASE64 and KEYSTORE_PASSWORD first."; exit 1; fi
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass:env KEYSTORE_PASSWORD -alias dimts >/dev/null || { echo "::error::The password does not open the key."; exit 1; }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Web app
+        working-directory: app
+        run: npm ci && npm test && npm run build
+      - name: Engine
+        run: engine/jni/build.sh
+      - name: Android apps
+        working-directory: android
+        env:
+          ORG_GRADLE_PROJECT_storePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_keyPassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_keyAlias: dimts
+        run: |
+          gradle assembleFullRelease assembleLiteRelease -PstoreFile="$RUNNER_TEMP/release.jks"
+          for f in full lite; do cp "app/build/outputs/apk/$f/release/app-$f-release.apk" "../dimts-android-$f.apk"; done
+      - name: Publish
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Dimts $VERSION" --notes-file notes.md dimts-android-full.apk dimts-android-lite.apk
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
