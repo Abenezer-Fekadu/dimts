@@ -1,0 +1,78 @@
+[
+ {
+  "version": "0.2.0",
+  "date": "2026-12-30",
+  "title": {
+   "en": "A new look, English and translation",
+   "am": "አዲስ ገጽታ፣ እንግሊዝኛና ትርጉም",
+   "om": "Bifa haaraa, Ingiliffaa fi hiika",
+   "ti": "ሓድሽ መልክዕ፡ እንግሊዝኛን ትርጉምን"
+  },
+  "notes": {
+   "am": [
+    "**እንግሊዝኛ** ማውረድ ይቻላል። የሚናገሩበትን ቋንቋ በአንድ ንክኪ ይቀይሩ።",
+    "**ትርጉም**፦ ኢንተርኔት ሲኖር ማንኛውንም ጽሑፍ ወደ አማርኛ፣ ኦሮምኛ፣ ትግርኛ፣ እንግሊዝኛና 13 ሌሎች ቋንቋዎች ይተርጉሙ።",
+    "መተግበሪያው አሁን **በኦሮምኛና በትግርኛም** ይሠራል። በእንግሊዝኛ ይጀምራል፤ በቅንብር ውስጥ ይቀይሩት።",
+    "**ስህተት ቀንሷል**፦ የአማርኛ ጽሑፍ ከበፊቱ ያነሱ ስህተቶች አሉት።",
+    "**ማስታወሻ**፦ ከቅጂዎ ርዕስ፣ ዋና ዋና ነጥቦችና ጽሑፍ ያለው ገጽ ይዘጋጃል፤ እንደፈለጉ ያስተካክሉት።",
+    "**ምልክት**፦ እየቀዱ ሳለ አስፈላጊውን ጊዜ ምልክት ያድርጉ።",
+    "**ቅጂ ማስቀመጫ**፦ ሁሉንም በአንድ ፋይል አስቀምጠው በሌላ ስልክ ላይ ይመልሱ።",
+    "አዲስ ገጽታ፣ ጨለማ ገጽታ፣ የፊደል መጠንና በትክክል የሚሠራ የመመለሻ ቁልፍ።",
+    "መተግበሪያው ራሱን ያዘምናል፤ የተለወጠውንም እዚህ ያሳያል።"
+   ],
+   "en": [
+    "**English** can be downloaded. Change the language you speak with one tap.",
+    "**Translate** any text into Amharic, Afaan Oromo, Tigrinya, English and 13 more languages, when there is internet.",
+    "The app itself now also speaks **Afaan Oromo and Tigrinya**. It starts in English; change it in Settings.",
+    "**Fewer mistakes** in Amharic text than before.",
+    "**Notes**: every recording gets a page with a title, key points and the text, yours to edit and format.",
+    "**Marks**: flag an important moment while you record, and jump back to it.",
+    "**Backup**: save everything in one file and bring it back on another phone.",
+    "A new design with a dark theme, text sizes, and a Back button that goes where you expect.",
+    "The app updates itself, and shows what changed here."
+   ],
+   "om": [
+    "**Ingiliffa** buusuun ni danda'ama. Afaan dubbattan tuqaa tokkoon jijjiiraa.",
+    "**Hiika**: yeroo interneetiin jiru barreeffama kamiyyuu gara Amaaraa, Oromoo, Tigrinyaa, Ingiliffaa fi afaanota 13 biraatti hiikaa.",
+    "Appichi amma **Afaan Oromoo fi Tigrinyaanis** ni hojjeta. Qindaa'ina keessatti jijjiiraa.",
+    "Barreeffamni Amaaraa dogoggora **xiqqaa** qaba.",
+    "**Yaadannoo**: waraabbiin hundi fuula mataduree fi barreeffama qabu argata; akka barbaaddanitti sirreessaa.",
+    "**Mallattoo**: yeroo waraabdan yeroo barbaachisaa mallatteessaa.",
+    "**Koppii**: hunda faayila tokkotti olkaa'aa, bilbila biraa irratti deebisaa.",
+    "Bifa haaraa, bifa dukkanaa fi hamma qubee.",
+    "Appichi ofumaan ni haaroma; wanti jijjiirames asitti mul'ata."
+   ],
+   "ti": [
+    "**እንግሊዝኛ** ምውራድ ይከኣል። እትዛረቡሉ ቋንቋ ብሓንቲ ጠውቒ ቀይሩ።",
+    "**ትርጉም**፦ ኢንተርነት ምስ ዝህሉ ዝኾነ ጽሑፍ ናብ ኣምሓርኛ፡ ኦሮምኛ፡ ትግርኛ፡ እንግሊዝኛን ካልኦት 13 ቋንቋታትን ተርጉሙ።",
+    "እቲ መተግበሪ ሕጂ **ብኦሮምኛን ብትግርኛን** እውን ይሰርሕ። ኣብ ምርጫታት ቀይርዎ።",
+    "ጽሑፍ ኣምሓርኛ **ዝወሓደ ጌጋ** ኣለዎ።",
+    "**መዘኻኸሪ**፦ ነፍሲ ወከፍ ቅዳሕ ኣርእስትን ጽሑፍን ዘለዎ ገጽ ይረክብ፤ ከም ድልየትኩም ኣርምዎ።",
+    "**ምልክት**፦ ክትቀድሑ ከለኹም ኣገዳሲ እዋን ምልክት ግበሩ።",
+    "**ቅዳሕ**፦ ንኹሉ ኣብ ሓደ ፋይል ኣቐምጡ፡ ኣብ ካልእ ስልኪ ምለሱ።",
+    "ሓድሽ መልክዕ፡ ጸልማት መልክዕን ዓቐን ፊደልን።",
+    "እቲ መተግበሪ ባዕሉ ይሕደስ፤ ዝተቐየረ ድማ ኣብዚ ይርአ።"
+   ]
+  }
+ },
+ {
+  "version": "0.1.0",
+  "date": "2026-12-30",
+  "title": {
+   "am": "የመጀመሪያው ስሪት",
+   "en": "The first version"
+  },
+  "notes": {
+   "am": [
+    "አማርኛ ንግግርን ያለ ኢንተርኔት ወደ ጽሑፍ ይለውጣል።",
+    "ቅጂ፣ የድምፅ መልእክት፣ የቪዲዮ ጽሑፍ፣ የቀጥታ ጽሑፍና የመስክ ቅጾች።",
+    "የድምፅ ኪቦርድ በAndroid ላይ።"
+   ],
+   "en": [
+    "Turns spoken Amharic into text without internet.",
+    "Recordings, voice notes, subtitles, live captions and field forms.",
+    "A voice keyboard on Android."
+   ]
+  }
+ }
+]

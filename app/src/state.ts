@@ -1,0 +1,84 @@
+import { useEffect, useState } from "preact/hooks";
+import { native } from "./engine/native";
+import { CATALOG, packOf } from "./store/catalog";
+
+export interface Prefs {
+  ui: "en" | "am" | "om" | "ti"; /** Translated into lately. */ into: string[]; lang: string; words: string; power: "auto" | "on" | "off";
+  theme: "auto" | "light" | "dark"; text: number; capSize: number; capColor: "night" | "sun" | "paper";
+  autoUpdate: boolean; rate: number;
+}
+export interface Job { sec: number; dur: number }
+export interface Question { text: string; more?: string; yes: string; danger?: boolean }
+
+const KEY = "dimts-prefs";
+const defaults: Prefs = {
+  ui: "en", into: ["en", "am"], lang: "en", words: "", power: "auto", theme: "auto", text: 1, capSize: 40, capColor: "night", autoUpdate: true, rate: 1,
+};
+let saved: Partial<Prefs> = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* start fresh */ }
+
+/** What several screens share. Change it with set(), read it anywhere, redraw with useApp(). */
+export const state = {
+  prefs: { ...defaults, ...saved } as Prefs,
+  packs: null as string[] | null,
+  jobs: {} as Record<string, Job>,
+  toast: "",
+  question: null as Question | null,
+  /** The microphone is open. */
+  listening: false,
+  /** There is internet, as far as we know. */
+  net: typeof navigator === "undefined" || navigator.onLine !== false,
+  /** Grows whenever the library changes. */
+  library: 0,
+  update: null as import("./update").Update | null,
+};
+const listeners = new Set<() => void>();
+export function set(p: Partial<typeof state>) { Object.assign(state, p); listeners.forEach((f) => f()); }
+export function setPrefs(p: Partial<Prefs>) {
+  set({ prefs: { ...state.prefs, ...p } });
+  localStorage.setItem(KEY, JSON.stringify(state.prefs));
+  look();
+  tellKeyboard(!!p.lang);
+}
+export function useApp() {
+  const [, redraw] = useState(0);
+  useEffect(() => { const f = () => redraw((n) => n + 1); listeners.add(f); return () => { listeners.delete(f); }; }, []);
+  return state;
+}
+let timer = 0;
+export function toast(s: string) {
+  clearTimeout(timer);
+  set({ toast: s });
+  timer = window.setTimeout(() => set({ toast: "" }), Math.max(2500, s.length * 70));
+}
+
+/** Theme and text size. */
+export function look() {
+  const { theme, text, ui } = state.prefs, d = document.documentElement;
+  if (theme === "auto") delete d.dataset.theme; else d.dataset.theme = theme;
+  d.style.setProperty("--zoom", String(text));
+  d.lang = ui;
+}
+
+export const myWords = () => state.prefs.words.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 32);
+export function lowPower(): boolean {
+  if (state.prefs.power !== "auto") return state.prefs.power === "on";
+  const n = navigator as Navigator & { deviceMemory?: number };
+  return (n.hardwareConcurrency || 2) <= 4 || (n.deviceMemory ?? 8) <= 3;
+}
+/** Spoken languages on this device. */
+export const spoken = () => CATALOG.filter((p) => state.packs?.includes(p.id)).flatMap((p) => p.langs.map((l) => ({ ...l, pack: p.id })));
+export const recognize = (extra: string[] = [], lang = state.prefs.lang) => ({ lang, words: [...extra, ...myWords()].slice(0, 32), lowPower: lowPower() });
+
+/** After a language came or went: never stay on one that is not here. */
+export function setPacks(packs: string[]) {
+  set({ packs });
+  const has = spoken();
+  if (has.length && !has.some((l) => l.code === state.prefs.lang)) setPrefs({ lang: has[0].code }); else tellKeyboard(false);
+}
+function tellKeyboard(lang: boolean) {
+  if (!native || !state.packs) return;
+  native.prefs({ words: myWords().join("\n"), langs: JSON.stringify(spoken()), ...(lang ? { lang: state.prefs.lang, pack: packOf(state.prefs.lang)?.id ?? "am" } : {}) });
+}
+/** Nothing is going on that a restart of the app would disturb. */
+export const idle = () => !state.listening && !Object.keys(state.jobs).length && !document.activeElement?.matches("input,textarea,[contenteditable]");

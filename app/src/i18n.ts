@@ -1,0 +1,128 @@
+import { state } from "./state";
+import om from "./lang/om.json";
+import ti from "./lang/ti.json";
+
+/** [Amharic, English]. Afaan Oromo and Tigrinya are in src/lang. */
+const T = {
+  home: ["ዋና", "Home"], library: ["ማህደር", "Library"], forms: ["ቅጾች", "Forms"], settings: ["ቅንብር", "Settings"],
+  tagline: ["ይናገሩ፣ በፊደል ይጻፋል። ያለ ኢንተርኔት።", "Talk, and it is written down in Amharic or English. No internet, no account."],
+  dictate: ["በድምፅ ጻፍ", "Dictate"], dictateSub: ["ተናግረው ጽሑፉን ይላኩ", "Talk, then send the text"],
+  record: ["ቅዳ", "Record"], recordSub: ["ትምህርት፣ ስብሰባ፣ ስብከት", "Lectures, meetings, sermons"],
+  import: ["የድምፅ መልእክት", "Voice note or video"], importSub: ["ከTelegram፣ WhatsApp ወይም ከስልክዎ", "From Telegram, WhatsApp or your phone"],
+  captions: ["የቀጥታ ጽሑፍ", "Live captions"], captionsSub: ["ለመስማት ለተቸገሩ በትልቅ ፊደል", "Large text for deaf and hard-of-hearing people"],
+  formsSub: ["የመስክ መረጃ በድምፅ ይሙሉ", "Fill in field surveys by voice"],
+  recent: ["የቅርብ ጊዜ", "Recent"], all: ["ሁሉም", "All"],
+  start: ["ጀምር", "Start"], stop: ["አቁም", "Stop"], pause: ["ለጊዜው አቁም", "Pause"], loading: ["በማዘጋጀት ላይ…", "Getting ready…"],
+  listening: ["እያዳመጠ ነው", "Listening"], behind: ["ጽሑፉ {n} ሰከንድ ዘግይቷል፤ ምንም አይጠፋም", "Text is {n} s behind; nothing is lost"],
+  finishing: ["የመጨረሻውን እየጻፈ ነው…", "Writing the last words…"],
+  dictateHint: ["ይናገሩ ወይም ይጻፉ…", "Talk or type…"],
+  recordHint: ["ድምፁም ጽሑፉም በዚህ መሣሪያ ላይ ብቻ ይቀመጣል", "The sound and the text stay on this device"],
+  keepOpen: ["እየቀዳ ሳለ መተግበሪያውን ክፍት ያድርጉት።", "Keep the app open while it records."],
+  captionsHint: ["ንግግሩ እዚህ በትልቁ ይታያል።", "What is said appears here in large text."],
+  copy: ["ኮፒ አድርግ", "Copy"], copied: ["ኮፒ ተደርጓል", "Copied"], share: ["አጋራ", "Share"], save: ["አስቀምጥ", "Save"], saved: ["ተቀምጧል", "Saved"],
+  clear: ["አጥፋ", "Clear"], delete: ["ሰርዝ", "Delete"], cancel: ["ተው", "Cancel"], done: ["ጨርስ", "Done"], back: ["ተመለስ", "Back"], edit: ["አስተካክል", "Edit"],
+  sureDelete: ["ይሰረዝ?", "Delete this?"],
+  search: ["በተነገረው ውስጥ ፈልግ", "Search everything said"], nothingFound: ["ምንም አልተገኘም", "Nothing found"],
+  emptyLibrary: ["የሚቀዱትና የሚከፍቱት ሁሉ እዚህ ይቀመጣል፤ በተናገሩት ቃል ይፈልጉታል።", "Everything you record or open is kept here, and found again by what was said."],
+  title: ["ርዕስ", "Title"], keyPoints: ["ዋና ዋና ዓረፍተ ነገሮች", "Key sentences"], keyNote: ["ከጽሑፉ የተመረጡ ናቸው፤ ይንኩና ያዳምጡ።", "Picked from the text as they were said. Tap one to hear it."],
+  transcript: ["ጽሑፍ", "Text"], subtitles: ["የቪዲዮ ጽሑፍ", "Subtitles"], tapToHear: ["ለማዳመጥ ዓረፍተ ነገሩን ይንኩ፤ ለማረም እርሳሱን።", "Tap a sentence to hear it, the pencil to correct it."],
+  withTimes: ["ጽሑፍ ከሰዓት ጋር", "Text with times"], plainText: ["ተራ ጽሑፍ", "Plain text"],
+  unfinished: ["ጽሑፉ አላለቀም።", "The text is not complete."], again: ["እንደገና ጻፍ", "Write it out again"], working: ["እየጻፈ ነው", "Writing it out"],
+  noSpeech: ["ምንም ንግግር አልተሰማም።", "No speech was heard."],
+  langs: ["ቋንቋዎች", "Languages"], installed: ["በስልኩ ላይ አለ", "On this device"], download: ["አውርድ", "Download"], resume: ["ቀጥል", "Continue"],
+  remove: ["አስወግድ", "Remove"], shareFile: ["ፋይሉን ለሌላ ስልክ ስጥ", "Pass to another phone"], fromFile: ["ከፋይል ጫን", "Install from a file"],
+  fromFileSub: ["ጓደኛ በTelegram ወይም በBluetooth የላከልዎት የቋንቋ ፋይል", "A language file a friend sent over Telegram or Bluetooth"],
+  setupTitle: ["ቋንቋዎን ይምረጡ", "Choose your language"],
+  setupText: ["አንድ ጊዜ ብቻ ያውርዱ፤ ከዚያ በኋላ ኢንተርኔት አያስፈልግም። ግንኙነቱ ቢቋረጥ ካቆመበት ይቀጥላል።", "Download it once. After that no internet is needed. If the connection drops, it continues where it stopped."],
+  of: ["ከ", "of"], myWords: ["የእኔ ቃላት", "My words"],
+  myWordsSub: ["ስሞች፣ ቦታዎች፣ የሙያ ቃላት፤ በየመስመሩ አንድ። መተግበሪያው በደንብ ይሰማቸዋል።", "Names, places, work terms, one per line. The app listens for them."],
+  appLang: ["የመተግበሪያው ቋንቋ", "App language"], power: ["ለቆየ ስልክ", "Older phone"], powerSub: ["ባትሪና ኃይል ይቆጥባል፤ ጽሑፉ ትንሽ ይዘገያል", "Saves battery; text appears a little later"],
+  auto: ["ራሱ ይምረጥ", "Automatic"], on: ["አብራ", "On"], off: ["አጥፋ", "Off"],
+  privacy: ["ድምፅዎ ከዚህ መሣሪያ አይወጣም። ጽሑፍዎም የሚወጣው ሲተረጉሙት ወይም ሲያጋሩት ብቻ ነው። መለያም ማስታወቂያም የለም።", "Your voice never leaves this device. Text leaves it only when you translate or share it. No account, no ads."],
+  newForm: ["አዲስ ቅጽ", "New form"], formName: ["የቅጹ ስም", "Form name"], fieldName: ["ጥያቄ", "Question"], addField: ["ጥያቄ ጨምር", "Add a question"],
+  fText: ["ጽሑፍ", "Text"], fNumber: ["ቁጥር", "Number"], fChoice: ["ምርጫ", "Choice"], fDate: ["ቀን", "Date"],
+  options: ["ምርጫዎች፣ በነጠላ ሰረዝ የተለዩ", "Choices, separated by commas"], hints: ["ሊነገሩ የሚችሉ ቃላት (አማራጭ)", "Words to expect (optional)"],
+  emptyForms: ["ለጥናት፣ ለምዝገባ፣ ለግብርና ወይም ለጤና ሥራ ቅጽ ይሥሩ። መልሶቹን በድምፅ ይሙሉ።", "Make a form for a survey, registration, farm or health visit. Fill in the answers by voice."],
+  entries: ["{n} መልሶች", "{n} entries"], saveNext: ["አስቀምጥና ቀጣዩ", "Save and next"], csv: ["ወደ Excel (.csv)", "For Excel (.csv)"],
+  notANumber: ["ቁጥር አልተሰማም፦ “{t}”", "No number heard: “{t}”"], notAChoice: ["ከምርጫዎቹ ጋር አልተዛመደም፦ “{t}”", "Did not match a choice: “{t}”"],
+  keyboard: ["የድምፅ ኪቦርድ", "Voice keyboard"], keyboardSub: ["በTelegram፣ WhatsApp፣ SMS እና በሌላ መተግበሪያ ሁሉ ውስጥ በድምፅ ይጻፉ።", "Type by voice inside Telegram, WhatsApp, SMS and every other app."],
+  keyboardOn: ["አብራ", "Turn it on"], keyboardPick: ["ኪቦርድ ምረጥ", "Choose keyboard"],
+  size: ["የፊደል መጠን", "Text size"],
+  eMic: ["ማይክሮፎን አልተፈቀደም። በቅንብር ውስጥ ይፍቀዱለት።", "The microphone is not allowed. Allow it for this app in your browser or phone settings."],
+  eNoMic: ["ማይክሮፎን አልተገኘም።", "No microphone was found."],
+  eNet: ["ግንኙነት ተቋርጧል። የወረደው ተቀምጧል፤ ሲመለስ ይቀጥሉ።", "The connection dropped. What arrived is saved; continue when you are back online."],
+  eDamaged: ["ፋይሉ ተበላሽቷል። እንደገና ይሞክሩ።", "The file is damaged. Please try again."], eUnknown: ["ይህ የድምፅ ቋንቋ ፋይል አይደለም፣ ወይም የሌላ ስሪት ነው።", "This is not a Dimts language file, or it is for another version."],
+  eFormat: ["ይህን ፋይል መክፈት አልተቻለም። ድምፅ ወይም ቪዲዮ መሆኑን ያረጋግጡ።", "This file could not be opened. Check that it is a sound or video file."],
+  eFull: ["በመሣሪያው ላይ ቦታ የለም። የቆዩ ቅጂዎችን ይሰርዙ።", "This device is out of space. Delete some old recordings."],
+  eOther: ["አልተሳካም፦ {t}", "That did not work: {t}"],
+  kDictation: ["በድምፅ የተጻፈ", "Dictation"], kRecording: ["ቅጂ", "Recording"], kImport: ["ፋይል", "File"], speech: ["የንግግር ቋንቋ", "Spoken language"],
+  play: ["አጫውት", "Play"], version: ["ስሪት", "Version"],
+  close: ["ዝጋ", "Close"], more: ["ተጨማሪ", "More"], sections: ["ክፍሎች", "Sections"], view: ["ዕይታ", "View"],
+  morning: ["እንደምን አደሩ", "Good morning"], afternoon: ["እንደምን ዋሉ", "Good afternoon"], evening: ["እንደምን አመሹ", "Good evening"],
+  slogan: ["ይናገሩ። ይጻፋል።", "Speak. It writes."], showTitle: ["በየቀኑ የሚጠቅሙ ስድስት ነገሮች", "Six things it does for you"],
+  tapTalk: ["ነክተው ይናገሩ", "Tap and talk"], paused: ["ለጊዜው ቆሟል", "Paused"], recordReady: ["ለመቅዳት ዝግጁ", "Ready to record"],
+  tipMark: ["አስፈላጊ ሲሆን ምልክት ያድርጉ", "Mark a moment that matters"], tipTap: ["በኋላ ዓረፍተ ነገሩን ነክተው ያዳምጡ", "Later, tap a sentence to hear it again"],
+  mark: ["ምልክት", "Mark"], marked: ["{t} ላይ ምልክት ተደርጓል", "Marked at {t}"], marks: ["ምልክት የተደረገባቸው", "Marked moments"], savedLibrary: ["በማህደር ውስጥ ተቀምጧል", "Saved in the library"],
+  sureClear: ["ገጹ ይጥፋ?", "Clear the page?"], sureDeleteSub: ["መመለስ አይቻልም።", "It cannot be brought back."], sureForm: ["ቅጹና {n} መልሶቹ ይሰረዙ?", "Delete the form and its {n} entries?"],
+  colors: ["ቀለም", "Colours"], night: ["ነጭ በጥቁር", "White on black"], sun: ["ጥቁር በቢጫ", "Black on yellow"], paper: ["ጥቁር በነጭ", "Black on white"],
+  note: ["ማስታወሻ", "Notes"], noteHint: ["እዚህ ይጻፉ…", "Write here…"], noteAgain: ["ማስታወሻው ከጽሑፉ እንደገና ይዘጋጅ?", "Make the notes again from the text?"], noteAgainSub: ["ያደረጓቸው ለውጦች ይጠፋሉ።", "Your changes to the notes will be lost."], noteAgainYes: ["እንደገና አዘጋጅ", "Make again"],
+  mTools: ["ማስተካከያ", "Formatting"], mHead: ["ንዑስ ርዕስ", "Heading"], mBold: ["ደማቅ", "Bold"], mItalic: ["ያጋደለ", "Italic"], mMark: ["አቅልም", "Highlight"], mList: ["ዝርዝር", "List"], mTask: ["የሥራ ዝርዝር", "Checklist"], mQuote: ["ጥቅስ", "Quote"], mUndo: ["መልስ", "Undo"],
+  pin: ["ከላይ አስቀምጥ", "Pin to the top"], unpin: ["ከላይ አንሳ", "Unpin"], pinned: ["ከላይ የተቀመጡ", "Pinned"], fRecordings: ["ቅጂዎች", "Recordings"], fFiles: ["ፋይሎች", "Files"], fNotes: ["ጽሑፎች", "Notes"],
+  today: ["ዛሬ", "Today"], yesterday: ["ትናንት", "Yesterday"], week: ["በዚህ ሳምንት", "This week"],
+  emptyTitle: ["ማህደርዎ ባዶ ነው", "Nothing here yet"], nothingFoundSub: ["ሌላ ቃል ይሞክሩ። የቃሉ መጀመሪያ ብቻም ይበቃል።", "Try another word. Just the start of it is enough."], nothingHere: ["እዚህ ምንም የለም", "Nothing of this kind"], nothingHereSub: ["ሌላ ክፍል ይምረጡ።", "Choose another filter above."],
+  noSpeechSub: ["ማይክሮፎኑን ወደ ተናጋሪው ያቅርቡ፣ ወይም የንግግር ቋንቋውን ያረጋግጡ።", "Bring the microphone closer, or check the spoken language."],
+  fixAll: ["በሌሎች {n} ቦታዎችም ይስተካከል?", "Fix it in {n} other places too?"], fixAllYes: ["ሁሉንም አስተካክል", "Fix all"],
+  againIn: ["በ{n} እንደገና ጻፍ", "Write it out again in {n}"], againSub: ["የአሁኑን ጽሑፍ ይተካል", "Replaces the text there is now"],
+  shareText: ["እንደ መልእክት ላክ", "Send as a message"], shareSub: ["ለTelegram፣ WhatsApp፣ SMS", "For Telegram, WhatsApp, SMS"], copySub: ["በWord ወይም በGoogle Docs ውስጥ ቅርጹን ይይዛል", "Keeps its formatting in Word and Google Docs"], asFile: ["እንደ ፋይል", "As a file"], fileMd: ["ማስታወሻ በMarkdown", "Notes as Markdown"], filePage: ["ለማተም ወይም ለWord", "To print or open in Word"],
+  position: ["ቦታ", "Position"], back10: ["10 ሰከንድ ወደ ኋላ", "Back 10 seconds"], on10: ["10 ሰከንድ ወደ ፊት", "Forward 10 seconds"], speed: ["ፍጥነት", "Speed"], subsSub: ["ቪዲዮዎን በሚያርሙበት መተግበሪያ ወይም በYouTube ላይ የ.srt ፋይሉን ይጨምሩ።", "Add the .srt file in your video editor or on YouTube."],
+  speechSub: ["መተግበሪያው የሚሰማው ቋንቋ", "The language the app listens for"], moreLangs: ["ተጨማሪ ቋንቋዎች", "More languages"], ready: ["{n} ዝግጁ ነው", "{n} is ready"], removeLang: ["{n} ይወገድ?", "Remove {n}?"], removeLangSub: ["እንደገና ለመጠቀም {n} ሜባ ማውረድ ያስፈልጋል።", "To use it again, {n} MB must be downloaded."],
+  formsTitle: ["የመስክ ሥራ በድምፅ", "Field work by voice"], templates: ["ዝግጁ ቅጾች", "Ready-made forms"], tFarm: ["ግብርና", "Farming"], tHealth: ["ጤና", "Health"], tHouse: ["ጥናት", "Survey"], tAttend: ["ስብሰባ", "Meeting"], editForm: ["ቅጹን አስተካክል", "Edit the form"], editEntry: ["መልስ ማስተካከል", "Editing an entry"], moveUp: ["ወደ ላይ", "Move up"], moveDown: ["ወደ ታች", "Move down"],
+  appearance: ["ገጽታ", "Appearance"], themeAuto: ["እንደ ስልኩ", "Like the device"], themeLight: ["ብሩህ", "Light"], themeDark: ["ጨለማ", "Dark"], myWordsHint: ["አልማዝ\nሆሳዕና\nፕሮጀክት", "Almaz\nHosaena\nIrrigation"],
+  backup: ["ቅጂ ማስቀመጥ", "Backup"], backupSub: ["ሁሉንም በአንድ ፋይል፤ ስልክ ቢቀየር ወይም ቢጠፋ ይመለሳል።", "Everything in one file, for a new or a lost phone."], backupSound: ["ድምፁንም ጨምር", "Include the sound"], backupSoundSub: ["በሰዓት 29 ሜባ ያህል", "About 29 MB per hour"], backupSave: ["ቅጂ አስቀምጥ", "Save a backup"], backupRestore: ["ከቅጂ መልስ", "Restore"], restored: ["{n} ጽሑፎችና {f} ቅጾች ተመልሰዋል", "{n} texts and {f} forms are back"], space: ["{n} ጽሑፎች · መተግበሪያው {m} ሜባ ይዟል", "{n} texts · the app uses {m} MB"],
+  updates: ["ዝማኔ", "Updates"], autoUpdate: ["ራሱን ያዘምን", "Update by itself"], autoUpdateSub: ["ሥራ ላይ በማይሆኑበት ጊዜ", "When you are not in the middle of something"], checkUpdate: ["አዲስ ስሪት", "New version"], check: ["ፈልግ", "Check"], checking: ["እየፈለገ ነው…", "Checking…"], checked: ["የተፈለገው {t}", "Checked {t}"], upToDate: ["አዲሱ ስሪት ነው ያለዎት።", "You have the newest version."],
+  updateReady: ["አዲስ ስሪት ዝግጁ ነው", "A new version is ready"], updateNew: ["አዲስ ስሪት ወጥቷል", "There is a new version"], updateRestart: ["አሁን ጀምር", "Start it now"], updateGet: ["አዘምን (1.5 ሜባ)", "Update (1.5 MB)"], whatsNew: ["ምን አዲስ ነገር አለ", "What's new"],
+  about: ["ስለ መተግበሪያው", "About"], tour: ["መተግበሪያው ምን ይሠራል?", "What it can do"], source: ["ምንጭ ኮድ", "Source code"],
+  tourDictate: ["ይናገሩ፣ ያስተካክሉ፣ ይላኩ። በፊደል መጻፍ ሳያስቸግር።", "Talk, fix a word, send. No hunting for letters."], tourFile: ["ረጅም የድምፅ መልእክት በጽሑፍ ያንብቡ፣ ከወር በኋላም ይፈልጉት።", "Read a long voice message instead of playing it, and find it again next month."], tourRecord: ["ትምህርትን ወይም ስብከትን ይቅዱ፤ ዓረፍተ ነገር ሲነኩ ያንን ጊዜ ያሰማል።", "Record a lecture or a sermon. Tap a sentence to hear that moment."], tourSubs: ["ለቪዲዮዎ ጊዜውን የጠበቀ ጽሑፍ።", "Captions for your video, timed to the words."], tourForms: ["የዳሰሳ ቅጾችን በድምፅ ይሙሉ፤ ወደ Excel ያውጡ።", "Fill in surveys by speaking, then open them in Excel."], tourCaptions: ["ለመስማት ለተቸገሩ ንግግሩን በትልቅ ፊደል ያሳያል።", "Shows what is said in large letters, for people who are deaf or hard of hearing."],
+  factNet: ["ኢንተርኔት ከወረደ በኋላ", "internet needed after the download"], factSent: ["ከመሣሪያዎ የሚወጣ ድምፅ", "seconds of your voice sent anywhere"], factSize: ["ሜባ፣ አንድ ጊዜ ብቻ", "MB, once"],
+  eBusy: ["ሌላ ነገር እያዳመጠ ነው። መጀመሪያ ያንን ያቁሙ።", "The microphone is in use. Stop that first."], eLang: ["በሌላ ቋንቋ ፋይል እየተጻፈ ነው። ሲያልቅ ይሞክሩ።", "A file is being written out in another language. Try again when it is done."], eBackup: ["ይህ የDimts ቅጂ ፋይል አይደለም።", "This is not a Dimts backup file."],
+  talk: ["ተናገር", "Talk"], translate: ["ተርጉም", "Translate"], translateTo: ["ወደ የትኛው ቋንቋ ይተርጎም?", "Translate into"], original: ["ዋናው ጽሑፍ", "Original"], translating: ["እየተረጎመ ነው…", "Translating…"], translation: ["ትርጉም", "Translation"],
+  trOffline: ["ኢንተርኔት የለም። ለመተርጎም ግንኙነት ያስፈልጋል፤ ሲገናኙ ራሱ ይበራል።", "You are offline. Translating needs the internet, and turns on by itself when you are connected."],
+  trBusy: ["የትርጉም አገልግሎቱ አሁን አይመልስም። ትንሽ ቆይተው ይሞክሩ።", "The translation service is not answering. Try again in a little while."],
+  trNote: ["የሚተረጎመው ጽሑፍ ብቻ ወደ {n} ይላካል፤ ድምፁ አይላክም። ስሞችን፣ ቁጥሮችንና ሰዓቶችን ያረጋግጡ።", "Only this text is sent to {n}, never the sound. Check names, numbers and hours."],
+  trStale: ["ከተተረጎመ በኋላ ጽሑፉ ተለውጧል።", "The text was changed after it was translated."], trAgain: ["እንደገና ተርጉም", "Translate again"], trRemove: ["ትርጉሙን አስወግድ", "Remove this translation"], trPut: ["ከጽሑፉ ሥር ጨምር", "Add below the text"], trSub: ["ወደ አማርኛ፣ ኦሮምኛ፣ ትግርኛ፣ እንግሊዝኛና ሌሎችም", "Into Amharic, Afaan Oromo, Tigrinya, English and more"],
+} satisfies Record<string, [string, string]>;
+
+export type Key = keyof typeof T;
+/** What a language has no words for yet is shown in English. */
+const MORE: Record<"om" | "ti", Partial<Record<Key, string>>> = { om, ti };
+export const UI = [["en", "English"], ["am", "አማርኛ"], ["om", "Afaan Oromoo"], ["ti", "ትግርኛ"]] as const;
+/** For texts that come with content (release notes, forms): the app's language, or English. */
+export const pick = <V>(o: { en: V } & Partial<Record<"am" | "om" | "ti", V>>): V => o[state.prefs.ui] ?? o.en;
+export function t(k: Key, v: Record<string, string | number> = {}): string {
+  const ui = state.prefs.ui, s: string = (ui === "om" || ui === "ti" ? MORE[ui][k] : undefined) ?? T[k][ui === "am" ? 0 : 1];
+  return s.replace(/\{(\w)\}/g, (_, n) => String(v[n] ?? ""));
+}
+export function explain(e: unknown): string {
+  const x = e as Error, m = x?.message || String(e);
+  if (x?.name === "NotAllowedError" || x?.name === "SecurityError") return t("eMic");
+  if (x?.name === "NotFoundError" || x?.name === "NotSupportedError" || x?.name === "NotReadableError") return t("eNoMic");
+  if (m === "network" || m === "Failed to fetch" || m === "Load failed" || /network|NetworkError/i.test(m)) return t("eNet");
+  if (m === "damaged") return t("eDamaged");
+  if (m === "unknown pack") return t("eUnknown");
+  if (m === "offline") return t("trOffline");
+  if (m === "service") return t("trBusy");
+  if (m === "busy") return t("eLang");
+  if (m === "backup") return t("eBackup");
+  if (m === "format") return t("eFormat");
+  if (m === "full") return t("eFull");
+  return t("eOther", { t: m });
+}
+const place = () => ({ en: "en-GB", am: "am-ET-u-ca-ethiopic", om: "om-ET", ti: "ti-ET-u-ca-ethiopic" })[state.prefs.ui];
+export function day(ms: number, time = true): string {
+  return new Date(ms).toLocaleString(place(), { day: "numeric", month: "short", ...(time ? { hour: "numeric", minute: "2-digit" } : {}) });
+}
+/** Heading for things of the same time: today, yesterday, this week, then the month. */
+export function group(ms: number): string {
+  const d = new Date(ms), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);
+  return days <= 0 ? t("today") : days === 1 ? t("yesterday") : days < 7 ? t("week") : d.toLocaleString(place(), { month: "long", year: "numeric" });
+}

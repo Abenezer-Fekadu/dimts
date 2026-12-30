@@ -1,0 +1,12 @@
+[
+  {
+    "id": "en", "version": 1, "name": "English", "langs": [{ "code": "en", "name": "English" }],
+    "file": "packs/en-1.dmt", "bytes": 34049458, "sha256": "ecf1670dd5dc1052b0111cb9261896ca35f018e89a73992792d5a50e24df5437",
+    "hello": "Hello", "sub": { "am": "እንግሊዝኛ", "en": "English", "om": "Afaan Ingilizii", "ti": "እንግሊዝኛ" }
+  },
+  {
+    "id": "am", "version": 1, "name": "አማርኛ", "langs": [{ "code": "am", "name": "አማርኛ" }],
+    "file": "packs/am-1.dmt", "bytes": 33912799, "sha256": "19c7bd80c1d86053eb9f0b93318e90489be4f0dd8c9f7afccc41f8a2bf39cd8a",
+    "hello": "ሰላም", "sub": { "am": "አማርኛ", "en": "Amharic", "om": "Afaan Amaaraa", "ti": "ኣምሓርኛ" }
+  }
+]

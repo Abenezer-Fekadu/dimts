@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ድምፅ Dimts</string>
+    <string name="keyboard_name">ድምፅ (voice)</string>
+    <string name="tap">Tap and talk</string>
+    <string name="listening">Listening…</string>
+    <string name="loading">Getting ready…</string>
+    <string name="finishing">Writing the last words…</string>
+    <string name="need_mic">Tap to allow the microphone</string>
+    <string name="need_pack">Tap to download the language first</string>
+    <string name="failed">That did not work. Tap to try again.</string>
+    <string name="no_password">Voice typing is off in password fields</string>
+    <string name="space">Space</string><string name="backspace">Delete</string><string name="enter">Enter</string><string name="other_keyboard">Other keyboard</string>
+    <string name="language">Change language</string>
+    <string name="start">Start listening</string><string name="stop">Stop listening</string>
+</resources>

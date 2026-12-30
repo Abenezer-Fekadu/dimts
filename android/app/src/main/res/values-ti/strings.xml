@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_name">ድምፅ (ናይ ድምጺ ኪቦርድ)</string>
+    <string name="tap">ጠውቑ እሞ ተዛረቡ</string>
+    <string name="listening">ይሰምዕ ኣሎ…</string>
+    <string name="loading">ይዳሎ ኣሎ…</string>
+    <string name="finishing">ናይ መወዳእታ ቃላት ይጽሕፍ ኣሎ…</string>
+    <string name="need_mic">ማይክሮፎን ንምፍቃድ ጠውቑ</string>
+    <string name="need_pack">መጀመርታ ቋንቋ ንምውራድ ጠውቑ</string>
+    <string name="failed">ኣይሰለጠን። ደጊምኩም ጠውቑ።</string>
+    <string name="no_password">ኣብ ቦታ ምስጢራዊ ቃል ብድምጺ ምጽሓፍ ኣይከኣልን</string>
+    <string name="space">ክፍተት</string><string name="backspace">ኣጥፍእ</string><string name="enter">ኣእቱ</string><string name="other_keyboard">ካልእ ኪቦርድ</string>
+    <string name="language">ቋንቋ ቀይር</string>
+    <string name="start">ጀምር</string><string name="stop">ደው ኣብል</string>
+</resources>

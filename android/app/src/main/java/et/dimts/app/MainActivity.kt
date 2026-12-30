@@ -1,0 +1,191 @@
+package et.dimts.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.provider.Settings
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Shows the app's pages from its own files (nothing is loaded from the internet) and gives them the native engine. */
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private lateinit var bridge: EngineBridge
+    private var asking: PermissionRequest? = null
+    private var picking: ValueCallback<Array<Uri>>? = null
+    @Volatile private var shared: List<Uri> = emptyList()
+
+    private companion object {
+        const val HOST = "dimts.app.local"
+        const val HOME = "https://$HOST/index.html"
+        const val MIC = 1
+        const val PICK = 2
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(saved: Bundle?) {
+        super.onCreate(saved)
+        web = WebView(this)
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mediaPlaybackRequiresUserGesture = false
+            textZoom = (resources.configuration.fontScale * 100).toInt()
+        }
+        bridge = EngineBridge(this, web)
+        web.addJavascriptInterface(bridge, "DimtsNative")
+        web.webViewClient = Pages()
+        web.webChromeClient = Chrome()
+        setContentView(web)
+        insets()
+        val again = saved != null
+        if (!again) take(intent)
+        web.loadUrl(HOME + if (shared.isNotEmpty()) "?shared=1" else "")
+        if (intent.getBooleanExtra("mic", false) && !again) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
+    }
+
+    /** Android 15+ draws the app under the system bars: keep clear of them, and of the keyboard. */
+    private fun insets() {
+        if (Build.VERSION.SDK_INT < 35) return
+        window.decorView.setOnApplyWindowInsetsListener { _, i ->
+            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            (web.parent as View).setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsets.CONSUMED
+        }
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        take(i)
+        if (shared.isNotEmpty()) web.evaluateJavascript("dispatchEvent(new Event('dimts-shared'))", null)
+        if (i.getBooleanExtra("mic", false)) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun take(i: Intent) {
+        val all = when (i.action) {
+            Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            else -> return
+        }
+        // only what another app handed over, never a path into this app's own files
+        shared = all.filter { it.scheme == "content" && it.authority != "$packageName.out" }
+    }
+
+    private inner class Pages : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+            if (r.url.host != HOST) return null
+            val path = r.url.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
+            return try { if (path.startsWith("shared/")) shared(path.substringAfter('/')) else asset(path) }
+            catch (e: Exception) { WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0))) }
+        }
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+            if (r.url.host == HOST) return false
+            try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: ActivityNotFoundException) {}
+            return true
+        }
+    }
+
+    private fun asset(path: String): WebResourceResponse {
+        val type = when (path.substringAfterLast('.')) {
+            "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "svg" -> "image/svg+xml"; "png" -> "image/png"
+            "webmanifest" -> "application/manifest+json"; else -> "application/octet-stream"
+        }
+        return WebResourceResponse(type, if (type.startsWith("image/png")) null else "utf-8", assets.open("www/$path"))
+    }
+
+    private fun shared(what: String): WebResourceResponse {
+        val body = when (what) {
+            "list" -> JSONArray(shared.mapIndexed { n, u ->
+                JSONObject().put("url", "https://$HOST/shared/$n").put("name", nameOf(u)).put("type", contentResolver.getType(u) ?: "")
+            }).toString().byteInputStream()
+            "clear" -> { shared = emptyList(); "ok".byteInputStream() }
+            else -> contentResolver.openInputStream(shared[what.toInt()])
+        }
+        return WebResourceResponse("application/octet-stream", null, body)
+    }
+    private fun nameOf(u: Uri): String =
+        contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "voice"
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onPermissionRequest(r: PermissionRequest) {
+            if (r.origin.host != HOST || PermissionRequest.RESOURCE_AUDIO_CAPTURE !in r.resources) { r.deny(); return }
+            if (hasMic()) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            else { asking = r; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC) }
+        }
+        override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+            picking?.onReceiveValue(null)
+            picking = done
+            val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+            val types = p.acceptTypes.filter { '/' in it }
+            if (types.isNotEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, (types + "application/ogg").toTypedArray())
+            return try { startActivityForResult(i, PICK); true } catch (_: ActivityNotFoundException) { picking = null; false }
+        }
+    }
+    private fun hasMic() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(code: Int, p: Array<String>, r: IntArray) {
+        asking?.let { if (hasMic()) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
+        asking = null
+    }
+    @Deprecated("the only way without a library")
+    override fun onActivityResult(code: Int, result: Int, d: Intent?) {
+        if (code != PICK) return
+        val many = d?.clipData?.let { c -> Array(c.itemCount) { c.getItemAt(it).uri } }
+        picking?.onReceiveValue(if (result == RESULT_OK) many ?: d?.data?.let { arrayOf(it) } else null)
+        picking = null
+    }
+
+    fun shareText(s: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null))
+    fun shareFile(u: Uri, type: String) {
+        val i = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = android.content.ClipData.newRawUri("", u)
+        startActivity(Intent.createChooser(i, null))
+    }
+
+    fun install(u: Uri) = startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** "off": not allowed in the phone's settings yet, "on": allowed, "chosen": the one in use. */
+    fun keyboardState(): String {
+        val m = getSystemService(InputMethodManager::class.java)
+        if (m.enabledInputMethodList.none { it.packageName == packageName }) return "\"off\""
+        val now = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty()
+        return if (now.startsWith("$packageName/")) "\"chosen\"" else "\"on\""
+    }
+    fun keyboardSetup() {
+        if (!hasMic()) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
+        if (keyboardState() == "\"off\"") startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        else getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+    }
+
+    override fun onResume() { super.onResume(); window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) }
+    @Deprecated("the only way without a library")
+    override fun onBackPressed() { if (web.canGoBack()) web.goBack() else @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
+}

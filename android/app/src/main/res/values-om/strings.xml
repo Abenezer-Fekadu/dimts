@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_name">ድምፅ (kiiboordii sagalee)</string>
+    <string name="tap">Tuqaatii dubbadhaa</string>
+    <string name="listening">Dhaggeeffachaa jira…</string>
+    <string name="loading">Qophaa\'aa jira…</string>
+    <string name="finishing">Jechoota dhumaa barreessaa jira…</string>
+    <string name="need_mic">Maayikiroofoonii hayyamuuf tuqaa</string>
+    <string name="need_pack">Dura afaan buusuuf tuqaa</string>
+    <string name="failed">Hin milkoofne. Irra deebi\'aa tuqaa.</string>
+    <string name="no_password">Bakka jecha iccitii sagaleen barreessuun hin danda\'amu</string>
+    <string name="space">Bakka duwwaa</string><string name="backspace">Haqaa</string><string name="enter">Galchaa</string><string name="other_keyboard">Kiiboordii biraa</string>
+    <string name="language">Afaan jijjiiraa</string>
+    <string name="start">Eegalaa</string><string name="stop">Dhaabaa</string>
+</resources>

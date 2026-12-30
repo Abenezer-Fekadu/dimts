@@ -1,0 +1,2 @@
+-keepclasseswithmembernames class * { native <methods>; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }

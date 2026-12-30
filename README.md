@@ -1,1 +1,104 @@
-# dimts
+# ድምፅ · Dimts
+
+Amharic and English voice to text that works without internet. Speech recognition is [tinyasr](https://github.com/dkaraush/tinyasr),
+running on the user's own device: no server, no account, no cost per minute.
+
+| | Runs as | Size |
+|---|---|---|
+| Android 7+ | app, with a voice keyboard for every other app | 35 MB with Amharic inside, or 1.3 MB "lite" |
+| iPhone (iOS 16.4+), Windows, Linux, Mac, Chromebook, Android | web app, installed from the browser | 0.5 MB + 34 MB for each language, once |
+
+- **Dictate** into a page with headings, lists, tasks and highlights (Markdown underneath), then send or copy it.
+- **Record** lectures and meetings with live text, pause, and marks for the moments that matter. Tap a sentence to hear it.
+- **Voice notes and videos** shared from Telegram or WhatsApp become text, notes and SRT/VTT subtitles.
+- **Translate** a text into 17 languages, Afaan Oromo, Tigrinya and Somali among them, when there is internet.
+- **Live captions** in large letters, **forms** filled in by voice with Excel export, search across everything said.
+- **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
+- The app itself is in English, Amharic, Afaan Oromo and Tigrinya.
+
+## Run it
+
+```bash
+cd app
+npm install
+npm run dev        # http://localhost:5173
+npm test
+npm run build      # -> app/dist, a static site
+```
+
+Host `app/dist` on any static host over HTTPS (browsers require it for the microphone). `app/vercel.json` is ready for
+Vercel with `app` as the root directory. The service worker adds the headers engine threads need if the host can't.
+
+### Android
+
+Needs JDK 17+, the Android SDK with an NDK, and Rust.
+
+> **Not yet tried on a phone.** The builds compile, and unpacking, the Android binding and the engine were tested
+> separately. The screens, the voice keyboard and the share sheet still need a first run on a real device.
+
+```bash
+cd app && npm run build && cd ..
+export ANDROID_HOME=...
+engine/jni/build.sh                       # native engine, 64- and 32-bit
+cd android && gradle assembleFullRelease  # or assembleLiteRelease
+```
+
+- Without your own key the APK is signed with the machine's debug key. That is fine for trying it, but **an update must be
+  signed with the same key**, so make your own before giving the app to people: `-PstoreFile= -PstorePassword= -PkeyAlias= -PkeyPassword=`.
+- Language packs and `releases.json` come from `app/public/` of this repository, or from `-PpackHost=https://your-site/`.
+
+## How it fits together
+
+```
+app/                 the interface, one code base for every platform (Preact, TypeScript)
+  src/engine/        engine.ts picks a backend: worker.ts (WebAssembly) or native.ts (Android)
+  src/store/         catalog.ts (languages), packs.ts (download, resume, install from file), db.ts (IndexedDB)
+  src/text/          Amharic search, numbers and key sentences; subtitles; Markdown notes
+  src/lang/          Afaan Oromo and Tigrinya; English and Amharic are in i18n.ts
+  public/sw.js       offline use, receiving shared files
+android/             Android shell: pages, share sheet, VoiceKeyboard.kt
+engine/tinyasr/      the library, unmodified, from commit c2e03f2
+engine/jni/          its Android binding
+tools/pack.py        makes language packs; make-pack.sh rebuilds both from upstream
+```
+
+### Adding a spoken language
+
+1. Build its pack with `tools/make-pack.sh` and put it in `app/public/packs/`.
+2. Add it to `app/public/packs/catalog.json`. Installed apps read that list too, so it appears without an app update.
+
+Download, resume, switching and passing the pack on as a file follow from the list. A pack can hold several languages.
+
+### Releasing
+
+1. Raise `version` in `app/package.json` and add an entry on top of `app/public/releases.json`.
+2. Build, then attach the lite APK to a GitHub release under the name `dimts-android-lite.apk`.
+
+The web app notices a new version by itself and starts it when nobody is in the middle of something. The Android app shows
+the notes and offers the 1.3 MB APK; downloaded languages stay.
+
+### Translation
+
+The only part that needs internet (`app/src/translate.ts`). Text goes to Google's free translate endpoint, and to
+[MyMemory](https://mymemory.translated.net/doc/spec.php) if that refuses. Neither needs a key. The Google endpoint is
+undocumented and could be limited or closed; for an app with many users, plan on the paid Cloud Translation API or a server
+of your own. A service is one function, so swapping it is a small change. Sound is never sent.
+
+## Accuracy
+
+Measured here on FLEURS (read sentences) with the slim packs and beam search 4, as the app uses:
+
+| | Clips | Word error | Character error |
+|---|---|---|---|
+| Amharic | 120 | 17.3% (14.5% with ሀ/ሐ/ኀ, ሰ/ሠ, አ/ዐ, ጸ/ፀ counted as the same) | 4.4% |
+| English | 100 | 7.7% | |
+
+English is the best of the four tinyasr models with English that were compared (7.8% to 10.4%). For Amharic tinyasr has one.
+On older phones live text uses a faster search with slightly more mistakes.
+
+This is read speech. Expect more mistakes with noise, distance from the microphone, dialects and several people talking.
+
+## Licences
+
+tinyasr and its models: Apache-2.0 (`engine/tinyasr/LICENSE`), trained mainly on YODAS v3 (CC BY 3.0). Silero VAD: MIT.
+mediabunny: MPL-2.0. Preact: MIT.

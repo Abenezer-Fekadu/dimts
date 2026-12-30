@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_name">ድምፅ (በድምፅ መጻፊያ)</string>
+    <string name="tap">ነክተው ይናገሩ</string>
+    <string name="listening">እያዳመጠ ነው…</string>
+    <string name="loading">በማዘጋጀት ላይ…</string>
+    <string name="finishing">የመጨረሻውን እየጻፈ ነው…</string>
+    <string name="need_mic">ማይክሮፎን ለመፍቀድ ይንኩ</string>
+    <string name="need_pack">መጀመሪያ ቋንቋውን ለማውረድ ይንኩ</string>
+    <string name="failed">አልተሳካም። እንደገና ይንኩ።</string>
+    <string name="no_password">በይለፍ ቃል ቦታ በድምፅ መጻፍ አይቻልም</string>
+    <string name="space">ክፍተት</string><string name="backspace">አጥፋ</string><string name="enter">አስገባ</string><string name="other_keyboard">ሌላ ኪቦርድ</string>
+    <string name="language">ቋንቋ ቀይር</string>
+    <string name="start">ጀምር</string><string name="stop">አቁም</string>
+</resources>

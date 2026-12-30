@@ -1,0 +1,19 @@
+[package]
+name = "dimts-engine"
+version = "0.1.0"
+edition = "2024"
+
+# The native engine of the Android app: tinyasr behind a few JNI functions (see Engine.kt).
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tinyasr = { path = "../tinyasr", features = ["c-api"] }
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
