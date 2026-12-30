@@ -8,7 +8,7 @@ placeholder until training ends. Do not release before that.**
 
 | | |
 |---|---|
-| `model/voices.pt` | the trained weights so far (PyTorch), now from step 2,200 of 5,000 |
+| `model/voices.pt` | the trained weights so far (PyTorch), now from step 3,000 of 5,000 |
 | `voices.bin` | the weights as the app reads them, 8 bits each, made by `train/export.py` |
 | `src/` | the Rust code that runs them, built for the browser by `build.sh` |
 | `train/` | everything to train and test it again: `data.sh`, `train.py`, `eval.py`, `score.mjs` |
@@ -24,6 +24,10 @@ The part of the talking that is given to the right person. No voice in these tes
 | 1,000 | found by the app (0.25) | 92.6% | 84.7% | 90.3% | 79.2% |
 | 2,200 | given | 98.4% | 92.4% | 100% | 76.9% |
 | 2,200 | found by the app (0.25) | 94.5% | 88.5% | 88.1% | 82.0% |
+| 3,000 | given | 98.7% | 90.8% | 100% | 78.2% |
+| 3,000 | found by the app (0.25) | 95.5% | 87.7% | 88.8% | 82.0% |
+| 3,000, new grouping | given | 99.4% | 97.9% | 100% | 77.5% |
+| 3,000, new grouping | found by the app (0.35) | 94.5% | 91.4% | 87.5% | 84.0% |
 | | everything given to one person | 42.2% | 58.1% | 100% | 78.0% |
 
 How to read them:
@@ -33,8 +37,11 @@ How to read them:
 - The Arabic and Amharic talks are put together from separate recordings (90 and 60 talks). Real conversations are harder.
 - A man and a woman are the easiest pair. FLEURS does not say who reads, so there is no Amharic test of two people of the
   same sex. An earlier test took two readings of a sentence for two people; that was wrong, and its numbers were dropped.
-- The app's setting (0.3 now) is chosen from these same tests, so expect a little less on new recordings.
+- The way of grouping (smoothing over neighbours, then k-means) and the setting for finding the number of people were
+  chosen on these same tests, so expect a little less on new recordings.
 - Not tested: Afaan Oromo, Tigrinya, real Amharic conversations.
+
+Up to step 3,000 the voices were joined pair by pair; the new grouping is what the app does now.
 
 Each line in `results/` that starts with `alike` is one setting of how alike two voices must be to count as one person;
 `number` is how often the right number of people was found.

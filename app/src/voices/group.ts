@@ -35,9 +35,6 @@ function middle(list: Float32Array[]): Float32Array {
 
 /** Joins the two most alike again and again: until `people` are left, or none are alike enough. The likeness of two groups is the average of all their pairs. */
 export function cluster(e: Float32Array[], people = 0, alike = ALIKE): number[] {
-  // with a number given, one odd cough would be a "person" and two real ones become one: stop early enough that each has said something
-  const enough = Math.max(1, Math.round(e.length * 0.04)), real = () => [...on].filter((i) => size[i] > enough).length;
-  let kept: number[] | null = null;
   const n = e.length;
   if (!n) return [];
   const s = e.map((a) => Float32Array.from(e, (b) => dot(a, b))), size = Array<number>(n).fill(1), own = e.map((_, i) => i), on = new Set(own);
@@ -48,7 +45,6 @@ export function cluster(e: Float32Array[], people = 0, alike = ALIKE): number[] 
     let a = -1;
     for (const i of on) if (a < 0 || s[i][best[i]] > s[a][best[a]]) a = i;
     const b = best[a];
-    if (people && real() >= people) kept = [...own];
     if (!people && s[a][b] < alike) break;
     for (const j of on) if (j !== a && j !== b) s[a][j] = s[j][a] = (s[a][j] * size[a] + s[b][j] * size[b]) / (size[a] + size[b]);
     size[a] += size[b];
@@ -56,29 +52,54 @@ export function cluster(e: Float32Array[], people = 0, alike = ALIKE): number[] 
     own.forEach((o, k) => { if (o === b) own[k] = a; });
     if (on.size > 1) for (const j of on) if (j === a || best[j] === a || best[j] === b) look(j);
   }
-  return kept && real() < people ? kept : own;
+  return own;
+}
+
+/** Looks that overlap are mostly the same breath: each leans a little on its neighbours. */
+export function steady(at: [number, number][], e: Float32Array[]): Float32Array[] {
+  return e.map((v, i) => {
+    const m = Float32Array.from(v);
+    for (const k of [i - 1, i + 1]) if (e[k] && Math.abs(at[k][0] - at[i][0]) < STEP + 0.1) for (let q = 0; q < m.length; q++) m[q] += e[k][q] / 2;
+    return middle([m]);
+  });
+}
+
+/** Divides them among a given number of people: from many beginnings, the division whose groups hold together best. Always the same answer for the same recording. */
+export function divide(e: Float32Array[], people: number, tries = 20): number[] {
+  const k = Math.min(people, e.length);
+  let seed = 3, best: number[] = [], most = -Infinity;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const near = (v: Float32Array, c: Float32Array[]) => { let b = 0, s = -2; c.forEach((m, q) => { const d = dot(v, m); if (d > s) { s = d; b = q; } }); return [b, s]; };
+  for (let t = 0; t < tries; t++) {
+    let c = [e[Math.floor(chance() * e.length)]], who: number[] = [];
+    while (c.length < k) { const far = e.map((v) => Math.max(0, 1 - near(v, c)[1])); let r = chance() * far.reduce((x, y) => x + y, 0), i = 0; while (i < e.length - 1 && (r -= far[i]) > 0) i++; c.push(e[i]); }
+    for (let round = 0; round < 15; round++) {
+      const now = e.map((v) => near(v, c)[0]), same = now.every((w, i) => w === who[i]);
+      who = now;
+      if (same) break;
+      c = c.map((m, q) => { const l = e.filter((_, i) => who[i] === q); return l.length ? middle(l) : m; });
+    }
+    const sum = e.reduce((x, v, i) => x + dot(v, c[who[i]]), 0);
+    if (sum > most) { most = sum; best = who; }
+  }
+  return best;
 }
 
 export interface Voice { from: number; to: number; who: number }
-/** The person of each look, numbered in the order they first speak. */
-export function people(at: [number, number][], e: Float32Array[], count = 0, alike = ALIKE): Voice[] {
-  if (!e.length) return [];
+/** The person of each look, numbered in the order they first speak. Without a number of people it is found first. */
+export function people(at: [number, number][], raw: Float32Array[], count = 0, alike = ALIKE): Voice[] {
+  if (!raw.length) return [];
   // long recordings: group some of it, spread over the whole, then give the rest to who is nearest
-  const MOST = 1200, some = e.length <= MOST ? e.map((_, i) => i) : Array.from({ length: MOST }, (_, k) => Math.floor((k * e.length) / MOST));
-  let who = cluster(some.map((i) => e[i]), count, alike), list = some.map((i) => e[i]);
-  for (let round = 0; round < 3; round++) {
-    const groups = new Map<number, Float32Array[]>();
-    who.forEach((w, i) => groups.set(w, [...(groups.get(w) ?? []), list[i]]));
-    // a single odd look is no person, unless a number of people was asked for
-    let ids = [...groups.keys()];
-    if (count) ids = ids.sort((a, b) => groups.get(b)!.length - groups.get(a)!.length).slice(0, count);
-    else { const big = ids.filter((k) => groups.get(k)!.length > Math.max(1, list.length * 0.01)); if (big.length) ids = big; else ids = [ids.sort((a, b) => groups.get(b)!.length - groups.get(a)!.length)[0]]; }
-    const mid = ids.map((k) => middle(groups.get(k)!));
-    who = e.map((v) => { let b = 0; mid.forEach((m, k) => { if (dot(v, m) > dot(v, mid[b])) b = k; }); return b; });
-    list = e;
+  const e = steady(at, raw), MOST = 1200, some = e.length <= MOST ? e : Array.from({ length: MOST }, (_, k) => e[Math.floor((k * e.length) / MOST)]);
+  if (!count) {
+    const size = new Map<number, number>();
+    for (const g of cluster(some, 0, alike)) size.set(g, (size.get(g) ?? 0) + 1);
+    // a single odd look is no person
+    count = Math.max(1, [...size.values()].filter((n) => n > Math.max(1, some.length * 0.02)).length);
   }
+  const who = divide(some, count), mid = [...new Set(who)].map((q) => middle(some.filter((_, i) => who[i] === q)));
   const order = new Map<number, number>();
-  return at.map(([from, to], i) => { if (!order.has(who[i])) order.set(who[i], order.size); return { from, to, who: order.get(who[i])! }; });
+  return at.map(([from, to], i) => { let b = 0; mid.forEach((m, k) => { if (dot(e[i], m) > dot(e[i], mid[b])) b = k; }); if (!order.has(b)) order.set(b, order.size); return { from, to, who: order.get(b)! }; });
 }
 
 /** Gives every word its person: the look whose middle is nearest. One or two words alone in the middle of someone else's sentence stay with them. */
