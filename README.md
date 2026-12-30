@@ -16,7 +16,7 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Record** lectures and meetings with live text, pause, and marks for the moments that matter. Tap a sentence to hear it.
 - **Voice notes and videos** shared from Telegram or WhatsApp become text, notes and SRT/VTT subtitles.
 - **Translate** a text into 17 languages, Afaan Oromo, Tigrinya and Somali among them, when there is internet.
-- **Live captions** in large letters, **forms** filled in by voice with Excel export, search across everything said.
+- **Live captions** in large letters, **forms** filled in by voice with results at a glance and Excel export, search across everything said.
 - **Songs**: music is noticed, and listened to again for the words.
 - **To do** list filled by voice, gathering the tasks of all notes, and the week woven as a tibeb border.
 - **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
@@ -24,9 +24,11 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Shortcut keys** on a computer: F2 talks and stops, 1–4 open the sections, / searches, Esc goes back.
 - The app itself is in English, Amharic, Afaan Oromo and Tigrinya.
 
-| Home | A recording as text | Live captions |
+| Home | Dictate | A recording as text |
 |:---:|:---:|:---:|
-| <img src="docs/images/home.png" width="240" alt="Home page: record, voice notes, live captions, forms and a to-do list"> | <img src="docs/images/recording.png" width="240" alt="An Amharic recording written out sentence by sentence, with the woven player below"> | <img src="docs/images/captions.png" width="240" alt="Live captions in large Amharic letters on black"> |
+| <img src="docs/images/home.png" width="240" alt="Home page: record, voice notes, live captions, forms and a to-do list"> | <img src="docs/images/dictate.png" width="240" alt="Dictating: settled text in black, the words just heard in green"> | <img src="docs/images/recording.png" width="240" alt="An Amharic recording playing, the word being said lit up in gold, with the woven player below"> |
+| **Live captions** | **Forms** | **What the answers say** |
+| <img src="docs/images/captions.png" width="240" alt="Live captions in large Amharic letters on black"> | <img src="docs/images/forms.png" width="240" alt="Your own forms on top, ready-made forms to start from below"> | <img src="docs/images/results.png" width="240" alt="Results of a form: counts for each choice, average and total of numbers, and the entries"> |
 | **To do and your week** | **Voice keyboard, set up in three steps** | **Dark** |
 | <img src="docs/images/todo.png" width="240" alt="To-do list, recent texts and the week as a woven border"> | <img src="docs/images/keyboard.png" width="240" alt="The three steps to turn on the voice keyboard"> | <img src="docs/images/dark.png" width="240" alt="Home page in dark colours"> |
 
