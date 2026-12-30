@@ -1,3 +1,4 @@
+import { summary } from "../src/text/summary";
 import { addTask, tasks, tick, week } from "../src/text/tasks";
 import { sparse } from "../src/jobs";
 import { describe, expect, it } from "vitest";
@@ -160,5 +161,15 @@ describe("tasks and the week", () => {
   it("knows music from talk", () => {
     const w = (n: number) => Array.from({ length: n }, () => ({ text: "a", start: 0, end: 0 }));
     expect([sparse(w(10), 293), sparse(w(400), 293), sparse(w(1), 8)]).toEqual([true, false, false]);
+  });
+});
+
+describe("results of a form", () => {
+  const form = { id: "f", name: "", created: 0, fields: [{ id: "a", label: "Crop", type: "choice" as const, options: ["Teff", "Maize", "Wheat"] }, { id: "b", label: "Size", type: "number" as const }, { id: "c", label: "Name", type: "text" as const }, { id: "d", label: "Phone", type: "number" as const }] };
+  const e = (values: Record<string, string>) => ({ id: "", form: "f", created: 0, values });
+  it("counts choices and adds up numbers", () => {
+    expect(summary(form, [e({ a: "Maize", b: "1.5", c: "x", d: "0911223344" }), e({ a: "Teff", b: "2" }), e({ a: "Maize", b: "" })])).toEqual([
+      { id: "a", label: "Crop", kind: "choice", n: 3, of: [["Maize", 2], ["Teff", 1]] }, { id: "b", label: "Size", kind: "number", n: 2, average: 1.75, total: 3.5 }]);
+    expect(summary(form, [])).toEqual([]);
   });
 });

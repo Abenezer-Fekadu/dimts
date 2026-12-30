@@ -8,7 +8,7 @@ export interface Prefs {
   autoUpdate: boolean; rate: number;
 }
 export interface Job { sec: number; dur: number; /** Listening again, to the singing. */ song?: boolean }
-export interface Question { text: string; more?: string; yes: string; danger?: boolean }
+export interface Question { text: string; more?: string; yes: string; danger?: boolean; /** In place of "Cancel". */ no?: string; /** A third way, that throws something away. */ other?: string }
 
 const KEY = "dimts-prefs";
 const defaults: Prefs = {

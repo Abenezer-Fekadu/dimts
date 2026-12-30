@@ -4,7 +4,7 @@ import { cancelJob, dropAudio, importFile, rewrite } from "../jobs";
 import { Act, ask, copyRich, Empty, FileButton, giveFile, Icon, Page, Seg, shareText, Sheet, textFile, type Tone } from "../ui";
 import { day, explain, group, t } from "../i18n";
 import { set, setPrefs, spoken, state, toast, useApp } from "../state";
-import { back, leave, push, useSheet } from "../nav";
+import { back, leave, push, sheet, useSheet } from "../nav";
 import { langName } from "../store/catalog";
 import { keySentences, matches } from "../text/amharic";
 import { cues, DEFAULTS, short, srt, transcript, vtt, type CueOptions } from "../text/subtitles";
@@ -35,12 +35,13 @@ const KIND = { dictation: "kDictation", recording: "kRecording", import: "kImpor
 const TONE: Record<Item["kind"], Tone> = { dictation: "dictate", recording: "record", import: "file" }, ICON = { dictation: "words", recording: "mic", import: "file" };
 const pct = (j: { sec: number; dur: number }) => Math.min(99, Math.round((100 * j.sec) / (j.dur || 1)));
 
-export function Row({ i, found, q }: { i: Item; found?: { start: number; text: string }; q?: string }) {
+export function Row({ i, found, q, picked, pick }: { i: Item; found?: { start: number; text: string }; q?: string; /** While choosing several: is this one of them? */ picked?: boolean; pick?: () => void }) {
   const job = useApp().jobs[i.id];
   const text = found ? (q ? around(found.text, q) : found.text) : join(i.words.slice(0, 40)).replace(/\s+/g, " ");
   return (
-    <a class="item" data-tone={TONE[i.kind]} href={"#/item/" + i.id + (found && i.dur ? "/" + found.start : "")}>
-      <span class="disc"><Icon n={ICON[i.kind]} s={22} /></span>
+    <a class={"item" + (picked ? " picked" : "")} data-tone={TONE[i.kind]} href={"#/item/" + i.id + (found && i.dur ? "/" + found.start : "")} role={picked === undefined ? undefined : "checkbox"} aria-checked={picked}
+      onClick={(e) => { if (picked !== undefined) { e.preventDefault(); pick?.(); } }} onContextMenu={(e) => { if (pick) { e.preventDefault(); if (!picked) pick(); } }}>
+      <span class="disc"><Icon n={picked ? "check" : ICON[i.kind]} s={22} /></span>
       <span class="what">
         <strong>{i.pinned && <Icon n="pin" s={15} fill />}{i.title || t(KIND[i.kind])}</strong>
         {text && <span class="snip">{found && i.dur > 0 && <b>{short(found.start)}</b>}{text}</span>}
@@ -56,6 +57,18 @@ let kept: { q: string; show: Show } = { q: "", show: "all" };
 export function Library() {
   const list = useItems(), [q, setQ] = useState(kept.q), [show, setShow] = useState<Show>(kept.show);
   kept = { q, show };
+  // choosing several to delete: with "Select", or by holding one down. Back ends it
+  const picking = useSheet("pick"), [ids, setIds] = useState<string[]>([]);
+  useEffect(() => { if (!picking.open && sheet() !== "ask") setIds([]); }, [picking.open]);
+  const toggle = (id: string) => { if (!picking.open) picking.show(); setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); };
+  const choice = (id: string) => ({ pick: () => toggle(id), picked: picking.open ? ids.includes(id) : undefined });
+  const remove = async () => {
+    if (!await ask({ text: t("sureMany", { n: ids.length }), more: t("sureManySub"), yes: t("delete"), danger: true })) return;
+    for (const id of ids) { cancelJob(id); await removeItem(id); }
+    await back();
+    set({ library: state.library + 1 });
+    toast(t("deletedN", { n: ids.length }));
+  };
   const some = useMemo(() => list?.filter((i) => show === "all" || (show === "pinned" ? i.pinned : i.kind === show)) ?? null, [list, show]);
   const segs = useMemo(() => new Map(list?.map((i) => [i.id, segments(i.words)])), [list]);
   const hits = useMemo((): { i: Item; found?: Segment }[] | null => {
@@ -75,12 +88,16 @@ export function Library() {
     <Page title={t("library")} wide action={<FileButton class="btn main" accept={ACCEPT} onFiles={open}><Icon n="plus" s={20} />{t("import")}</FileButton>}>
       {!!list?.length && <>
         <label class="search"><Icon n="search" s={20} /><input type="search" value={q} placeholder={t("search")} aria-label={t("search")} onInput={(e) => setQ(e.currentTarget.value)} /></label>
-        <Seg label={t("library")} value={show} set={setShow} of={[["all", t("all")], ["recording", t("fRecordings")], ["import", t("fFiles")], ["dictation", t("fNotes")], ["pinned", t("pinned")]]} />
+        <div class="bar filter"><Seg label={t("library")} value={show} set={setShow} of={[["all", t("all")], ["recording", t("fRecordings")], ["import", t("fFiles")], ["dictation", t("fNotes")], ["pinned", t("pinned")]]} />{!picking.open && <button type="button" class="small" onClick={picking.show}><Icon n="task" s={18} />{t("select")}</button>}</div>
       </>}
-      {hits ? (hits.length ? <div class="list">{hits.map((h) => <Row key={h.i.id + (h.found?.start ?? "")} {...h} q={q} />)}</div> : <Empty art="file" title={t("nothingFound")} text={t("nothingFoundSub")} />)
-        : days.length ? days.map(([name, l]) => <section key={name}><h2>{name}</h2><div class="list">{l.map((i) => <Row key={i.id} i={i} />)}</div></section>)
+      {hits ? (hits.length ? <div class="list">{hits.map((h) => <Row key={h.i.id + (h.found?.start ?? "")} {...h} q={q} {...choice(h.i.id)} />)}</div> : <Empty art="file" title={t("nothingFound")} text={t("nothingFoundSub")} />)
+        : days.length ? days.map(([name, l]) => <section key={name}><h2>{name}</h2><div class="list">{l.map((i) => <Row key={i.id} i={i} {...choice(i.id)} />)}</div></section>)
           : list && (list.length ? <Empty art="file" title={t("nothingHere")} text={t("nothingHereSub")} />
             : <Empty art="record" title={t("emptyTitle")} text={t("emptyLibrary")}><div class="row"><a class="btn main" href="#/record">{t("record")}</a><a class="btn" href="#/dictate">{t("dictate")}</a></div></Empty>)}
+      {picking.open && <div class="pickbar" role="toolbar" aria-label={t("select")}>
+        <button type="button" class="icon" onClick={picking.hide} aria-label={t("cancel")}><Icon n="x" /></button><strong>{t("selected", { n: ids.length })}</strong>
+        <button type="button" class="small" onClick={() => { const l = [...new Set(hits ? hits.map((h) => h.i.id) : (some ?? []).map((i) => i.id))]; setIds(l.every((x) => ids.includes(x)) ? [] : l); }}>{t("all")}</button>
+        <button type="button" class="small main red" disabled={!ids.length} onClick={remove}><Icon n="trash" s={18} />{t("delete")}</button></div>}
     </Page>
   );
 }
@@ -221,7 +238,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
                   <div class="row"><button type="submit" class="main">{t("done")}</button><button type="button" onClick={() => setEditing(-1)}>{t("cancel")}</button></div></form>
                 : <div id={"s" + k} key={k} class={"seg" + (s.para ? " para" : "") + (now >= s.start && now < (segs[k + 1]?.start ?? s.end + 0.3) ? " now" : "")}>
                   <button type="button" class="line" disabled={!url} onClick={() => play(s.start)}><b>{short(s.start)}</b><span>{now >= s.start && now < s.end + 0.3
-                    ? item.words.slice(s.from, s.to).filter((w) => !isBreak(w)).map((w, j) => <span key={j} class={now >= w.start ? "said" : ""}>{j && !w.join ? " " : ""}{w.text}</span>) : s.text}</span></button>
+                    ? item.words.slice(s.from, s.to).filter((w) => !isBreak(w)).map((w, j, all) => [j && !w.join ? " " : "", <span key={j} class={now < w.start ? "" : now < (all[j + 1]?.start ?? Infinity) ? "said here" : "said"}>{w.text}</span>]) : s.text}</span></button>
                   {!job && <button type="button" class="icon" aria-label={t("edit")} onClick={() => setEditing(k)}><Icon n="pen" s={18} /></button>}
                 </div>)}
             </div>

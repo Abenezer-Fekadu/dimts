@@ -18,6 +18,7 @@ const P: Record<string, string> = {
   play: "M7 4l13 8-13 8z", pause: "M8 5v14M16 5v14", plus: "M12 5v14M5 12h14", x: "M6 6l12 12M18 6L6 18", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5 5",
   down: "M6 9l6 6 6-6", next: "M9 5l7 7-7 7", check: "M5 13l4 4L19 7", flag: "M6 21V4h11l-2 4 2 4H6", pin: "M9 4h6l-1 6 4 4H6l4-4zM12 14v7", more: "M12 5v.01M12 12v.01M12 19v.01",
   share: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7", copy: "M9 9h11v11H9zM5 15H4V4h11v1", get: "M12 4v11M8 11l4 4 4-4M5 20h14", trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", save: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
+  hash: "M9 4 7 20M17 4l-2 16M4 9h16M4 15h16", leaf: "M5 19C5 9 11 5 20 4c0 10-5 15-12 14M5 20c2-5 5-8 9-10", heart: "M12 20C6 16 3 12.500 3 9a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3.500-3 7-9 11z", people: "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM3 20c0-4 2-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c3 0 4 2 4 6", bag: "M5 8h14l1 13H4zM9 10V7a3 3 0 0 1 6 0v3", chart: "M5 20v-7M12 20V5M19 20v-10",
   wave: "M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", star: "M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.8l5.6-.6z",
   head: "M6 5v14M18 5v14M6 12h12", ul: "M9 6h11M9 12h11M9 18h11M4 6v.01M4 12v.01M4 18v.01", task: "M4 5h5v5H4zM4 14h5v5H4zM13 7h7M13 17h7M5.5 7.5l1 1 2-2.5", quote: "M5 7h5v5c0 3-2 5-4 5M14 7h5v5c0 3-2 5-4 5",
@@ -65,9 +66,11 @@ export const Act = ({ icon, onClick, danger, children, sub }: { icon: string; on
   <button type="button" class={"act" + (danger ? " danger" : "")} onClick={async () => { await back(); onClick(); }}><Icon n={icon} /><span>{children}{sub && <small>{sub}</small>}</span></button>
 );
 
-let answer: ((yes: boolean) => void) | undefined;
-watch(() => { if (sheet() !== "ask") { answer?.(false); answer = undefined; } });
-export function ask(q: Question): Promise<boolean> {
+type Answer = "yes" | "no" | "other";
+let answer: ((a: Answer) => void) | undefined;
+watch(() => { if (sheet() !== "ask") { answer?.("no"); answer = undefined; } });
+export const ask = (q: Question): Promise<boolean> => choose(q).then((a) => a === "yes");
+export function choose(q: Question): Promise<Answer> {
   set({ question: q });
   openSheet("ask");
   return new Promise((r) => { answer = r; });
@@ -75,11 +78,11 @@ export function ask(q: Question): Promise<boolean> {
 export function Ask() {
   const { question: q } = useApp();
   if (!q) return null;
-  const yes = async () => { const f = answer; answer = undefined; await back(); f?.(true); };
+  const say = async (a: Answer) => { const f = answer; answer = undefined; await back(); f?.(a); };
   return (
     <Sheet name="ask">
       <h2>{q.text}</h2>{q.more && <p class="meta">{q.more}</p>}
-      <div class="row end"><button type="button" onClick={() => back()}>{t("cancel")}</button><button type="button" class={q.danger ? "main red" : "main"} onClick={yes}>{q.yes}</button></div>
+      <div class="row end">{q.other && <button type="button" class="quiet away" onClick={() => say("other")}>{q.other}</button>}<button type="button" onClick={() => back()}>{q.no ?? t("cancel")}</button><button type="button" class={q.danger ? "main red" : "main"} onClick={() => say("yes")}>{q.yes}</button></div>
     </Sheet>
   );
 }
@@ -223,7 +226,7 @@ export function useListen(o: { onDone: (w: Word[], sec: number, left: boolean) =
       await live.ready();
     } catch (e) {
       c.mic?.stop(); c.mic = undefined;
-      c.live?.stop().catch(() => {});
+      c.live?.stop().catch(() => {}); c.live = undefined;
       set({ listening: false }); setPhase("idle"); toast(explain(e));
     }
   };

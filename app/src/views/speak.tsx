@@ -4,8 +4,8 @@ import { short } from "../text/subtitles";
 import { toHtml, toText } from "../text/markdown";
 import { t } from "../i18n";
 import { set, setPrefs, state, toast, useApp } from "../state";
-import { back, leave, rename, replace } from "../nav";
-import { ask, copyRich, Icon, LangButton, MicButton, Page, Seg, shareText, Status, useListen, Weave } from "../ui";
+import { back, here, leave, rename, replace, sheet } from "../nav";
+import { ask, choose, copyRich, Icon, LangButton, MicButton, Page, Seg, shareText, Status, useListen, Weave } from "../ui";
 import { TranslateButton, TranslateSheet } from "./translate";
 import { Editor, type EditorApi } from "../editor";
 import { put, uid, type Item } from "../store/db";
@@ -13,24 +13,62 @@ import { AudioStore, titleOf, wordsOf } from "../jobs";
 import type { Word } from "../engine/types";
 
 const DRAFT = "dimts-draft";
-/** Talk, fix, send: a page that writes itself while you speak. */
-export function Dictate({ go }: { /** Listen right away. */ go?: boolean }) {
-  const [md, setMd] = useState(() => localStorage.getItem(DRAFT) || ""), api = useRef<EditorApi | null>(null);
-  const l = useListen({ onDone: (w, _, left) => { if (!left) api.current?.settle(join(w)); else if (w.length) keep([md, join(w).replace(/\n+/g, "\n\n")].filter(Boolean).join(" ")); } });
-  const busy = l.phase !== "idle", has = !busy && !!md.trim();
-  const keep = (s: string) => { setMd(s); localStorage.setItem(DRAFT, s); };
-  useEffect(() => { if (l.going() && (l.phase === "on" || l.phase === "finishing")) api.current?.live(join(l.text.words), join(l.text.open)); }, [l.text]);
-  // once: coming back here later must not open the microphone by itself
-  useEffect(() => { if (go) { rename("dictate"); l.start(); } }, []);
-  const save = async () => {
-    const id = uid(), words = wordsOf(toText(md));
-    await put("items", { id, kind: "dictation", title: titleOf(words), created: Date.now(), dur: 0, lang: state.prefs.lang, words, note: md, done: true } satisfies Item);
+/** The text that waits to be continued. */
+export const draft = () => localStorage.getItem(DRAFT)?.trim() ?? "";
+const setDraft = (s: string) => { if (s.trim()) localStorage.setItem(DRAFT, s); else localStorage.removeItem(DRAFT); };
+async function toLibrary(md: string): Promise<string> {
+  const id = uid(), words = wordsOf(toText(md));
+  await put("items", { id, kind: "dictation", title: titleOf(words), created: Date.now(), dur: 0, lang: state.prefs.lang, words, note: md, done: true } satisfies Item);
+  setDraft("");
+  set({ library: state.library + 1 });
+  return id;
+}
+/** The page was left with a text on it. It is safe already; what should become of it? */
+function leftBehind() {
+  setTimeout(async () => {
+    if (!draft() || here().startsWith("dictate") || sheet()) return;
+    const a = await choose({ text: t("keepText"), more: snip(draft()), yes: t("save"), no: t("later"), other: t("discard") });
+    if (a === "yes") { await toLibrary(draft()); toast(t("savedLibrary")); } else if (a === "other") setDraft("");
     set({ library: state.library + 1 });
+  }, 320);
+}
+export const snip = (md: string, n = 90) => { const s = toText(md).replace(/\s+/g, " ").trim(); return "“" + (s.length > n ? s.slice(0, n).replace(/\s\S*$/, "") + "…" : s) + "”"; };
+
+/** Talk, fix, send: a page that writes itself while you speak. */
+export function Dictate({ mode }: { /** "go": listen right away. "on": continue the text that waits. */ mode?: string }) {
+  const [waits, setWaits] = useState(() => (mode === "on" ? "" : draft())), used = useRef(!waits);
+  const [md, setMd] = useState(() => (mode === "on" ? draft() : "")), api = useRef<EditorApi | null>(null);
+  const l = useListen({ onDone: (w, _, left) => { if (!left) api.current?.settle(join(w)); else { if (w.length) keep([md, join(w).replace(/\n+/g, "\n\n")].filter(Boolean).join(" ")); leftBehind(); } } });
+  const busy = l.phase !== "idle", has = !busy && !!md.trim();
+  const keep = (s: string) => { setMd(s); setDraft(s); };
+  useEffect(() => {
+    if (!l.going() || (l.phase !== "on" && l.phase !== "finishing")) return;
+    const said = join(l.text.words), open = join(l.text.open);
+    api.current?.live(said, open);
+    // should the phone close the app now, this much is still there
+    if (said || open) setDraft([md, said, open].filter(Boolean).join(" "));
+  }, [l.text]);
+  // once: coming back here later must not open the microphone by itself
+  useEffect(() => { if (mode) rename("dictate"); if (mode === "go" && !waits) l.start(); }, []);
+  useEffect(() => () => { if (used.current && !l.going()) leftBehind(); }, []);
+  const begin = (s: string) => { used.current = true; setMd(s); setWaits(""); if (mode === "go") l.start(); };
+  const save = async () => {
+    const s = md;
     api.current?.load("");
+    const id = await toLibrary(s);
     toast(t("saved"));
     replace("item/" + id);
   };
   const clear = async () => { if (await ask({ text: t("sureClear"), yes: t("clear"), danger: true })) { api.current?.load(""); keep(""); } };
+  if (waits) return (
+    <Page title={t("dictate")} up="" tone="dictate" action={<LangButton />}>
+      <div class="waits"><Weave n={26} /><h2>{t("leftOff")}</h2><p>{snip(waits, 220)}</p>
+        <button type="button" class="main big" onClick={() => begin(waits)}><Icon n={mode === "go" ? "mic" : "pen"} s={20} />{t("goOn")}</button>
+        <div class="row"><button type="button" onClick={async () => { await toLibrary(waits); toast(t("savedLibrary")); begin(""); }}><Icon n="plus" s={20} />{t("startNew")}</button>
+          <button type="button" class="quiet away" onClick={() => { setDraft(""); set({ library: state.library + 1 }); begin(""); }}><Icon n="trash" s={20} />{t("discard")}</button></div>
+        <small>{t("startNewSub")}</small></div>
+    </Page>
+  );
   return (
     <Page title={t("dictate")} up="" dock tone="dictate" action={<LangButton busy={busy} />}>
       <Editor value={md} onChange={keep} hint={t("dictateHint")} label={t("transcript")} busy={busy} api={api}><button type="button" disabled={!has} onClick={clear} title={t("clear")} aria-label={t("clear")}><Icon n="trash" s={21} /></button></Editor>

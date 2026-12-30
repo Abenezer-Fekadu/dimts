@@ -1,5 +1,45 @@
 [
  {
+  "version": "0.2.4",
+  "date": "2026-12-30",
+  "title": {
+   "en": "Pick up where you left off",
+   "am": "ካቆሙበት ይቀጥሉ",
+   "om": "Bakka dhaabdanii itti fufaa",
+   "ti": "ካብ ዘቋረጽኩምሉ ቀጽሉ"
+  },
+  "notes": {
+   "en": [
+    "**Dictate** starts with an empty page. When you leave it, choose: save, keep for later, or discard. A text kept for later waits on the home page.",
+    "**Delete from the library**: tap Select, or hold one down, then pick as many as you like.",
+    "**Forms**: your own forms are at the top. Ready-made ones show their questions before you use them. New: results at a glance, a daily sales form, copying a form.",
+    "While a recording plays, the word being said lights up. No more bar across the text.",
+    "The bar at the bottom stays in its place when you change sections."
+   ],
+   "am": [
+    "**በድምፅ ጻፍ** በባዶ ገጽ ይጀምራል። ሲወጡ ይምረጡ፦ ማስቀመጥ፣ ለበኋላ ማቆየት ወይም ማጥፋት። ለበኋላ የቆየው በዋናው ገጽ ይጠብቅዎታል።",
+    "**ከማህደር መሰረዝ**፦ “ምረጥ” የሚለውን ይንኩ ወይም አንዱን ተጭነው ይያዙ፤ የፈለጉትን ያህል ይምረጡ።",
+    "**ቅጾች**፦ የእርስዎ ቅጾች ከላይ ናቸው። ዝግጁ ቅጾች ከመጠቀምዎ በፊት ጥያቄዎቻቸውን ያሳያሉ። አዲስ፦ የውጤት ማጠቃለያ፣ የዕለት ሽያጭ ቅጽ፣ ቅጽ መቅዳት።",
+    "ቅጂ ሲጫወት እየተነገረ ያለው ቃል ይበራል። በጽሑፉ ላይ የሚያልፈው መስመር ቀርቷል።",
+    "ክፍል ሲቀይሩ የታችኛው አሞሌ ከቦታው አይንቀሳቀስም።"
+   ],
+   "om": [
+    "**Sagaleen barreessuun** fuula duwwaadhaan jalqaba. Yeroo baatan filadhaa: olkaa'uu, boodaaf tursuu yookaan gatuu. Kan boodaaf ture fuula jalqabaa irratti isin eega.",
+    "**Mana kuusaa irraa haquu**: Fili tuqaa yookaan tokko qabaatii turaa, hamma barbaaddan filadhaa.",
+    "**Unkaalee**: kan keessan gubbaa jiru. Kan qophaa'an osoo hin fayyadamin gaaffii isaanii agarsiisu. Haaraa: cuunfaa bu'aa, unka gurgurtaa guyyaa, unka garagalchuu.",
+    "Yeroo sagaleen taphatu jechi dubbatamaa jiru ni ifa. Sararri barreeffama irra darbu hin jiru.",
+    "Yeroo kutaa jijjiirtan kabalaan gadii bakka isaa irraa hin sochoo'u."
+   ],
+   "ti": [
+    "**ብድምጺ ምጽሓፍ** ብባዶ ገጽ ይጅምር። ክትወጹ ከለኹም ምረጹ፦ ምቕማጥ፣ ንድሕሪኡ ምጽናሕ ወይ ምድርባይ። ንድሕሪኡ ዝጸንሐ ኣብ ቀዳማይ ገጽ ይጽበየኩም።",
+    "**ካብ ማህደር ምስራዝ**፦ “ምረጽ” ጠውቑ ወይ ንሓደ ጸቒጥኩም ሓዙ፤ ክንዲ ዝደለኹምዎ ምረጹ።",
+    "**ቅጥዕታት**፦ ናትኩም ኣብ ላዕሊ ኣለዉ። ድሉዋት ቅጥዕታት ቅድሚ ምጥቃምኩም ሕቶታቶም የርእዩ። ሓድሽ፦ ጽማቝ ውጽኢት፣ ቅጥዒ ዕለታዊ መሸጣ፣ ቅጥዒ ምቕዳሕ።",
+    "ቅዳሕ ክጻወት ከሎ እቲ ዝንገር ዘሎ ቃል ይበርህ። ኣብ ልዕሊ ጽሑፍ ዝሓልፍ መስመር ተሪፉ።",
+    "ክፍሊ ክትቅይሩ ከለኹም እቲ ናይ ታሕቲ ኣሞሌ ካብ ቦታኡ ኣይንቀሳቐስን።"
+   ]
+  }
+ },
+ {
   "version": "0.2.3",
   "date": "2026-12-30",
   "title": {

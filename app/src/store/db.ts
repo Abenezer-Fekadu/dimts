@@ -22,7 +22,7 @@ export interface Item {
   tr?: Record<string, import("../translate").Translated>;
 }
 export interface Field { id: string; label: string; type: "text" | "number" | "choice" | "date"; options?: string[]; hints?: string }
-export interface Form { id: string; name: string; created: number; fields: Field[] }
+export interface Form { id: string; name: string; /** The ready-made form it began as. */ from?: string; created: number; fields: Field[] }
 export interface Entry { id: string; form: string; created: number; values: Record<string, string> }
 
 type Stores = "items" | "audio" | "forms" | "entries" | "packs" | "packParts";

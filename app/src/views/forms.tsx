@@ -1,51 +1,79 @@
 import { useEffect, useState } from "preact/hooks";
 import { all, del, get, put, uid, type Entry, type Field, type Form } from "../store/db";
-import { Act, ask, Empty, giveFile, Icon, LangButton, MicButton, Page, Sheet, Status, textFile, useListen } from "../ui";
+import { Act, ask, Empty, giveFile, Icon, LangButton, MicButton, Page, Sheet, Status, textFile, useListen, type Tone } from "../ui";
 import { day, pick, t } from "../i18n";
 import { state, toast } from "../state";
-import { leave, push, replace, useSheet } from "../nav";
+import { back, leave, openSheet, push, replace, useSheet } from "../nav";
+import { summary } from "../text/summary";
 import { closest, parseNumber } from "../text/amharic";
 import { join } from "../text/words";
 import { csv } from "../text/csv";
 
 type Texts = { en: string; am: string; om: string; ti: string };
 const w = (en: string, am: string, om: string, ti: string): Texts => ({ en, am, om, ti });
-const TEMPLATES: { name: Texts; sub: "tFarm" | "tHealth" | "tHouse" | "tAttend"; fields: [Texts, Field["type"]?, Texts?][] }[] = [
-  { sub: "tFarm", name: w("Farmer registration", "የገበሬ ምዝገባ", "Galmee qonnaan bulaa", "ምዝገባ ሓረስታይ"), fields: [
+type Kind = "tFarm" | "tHealth" | "tHouse" | "tAttend" | "tSales";
+const TEMPLATES: { name: Texts; sub: Kind; icon: string; tone: Tone; fields: [Texts, Field["type"]?, Texts?][] }[] = [
+  { sub: "tFarm", icon: "leaf", tone: "dictate", name: w("Farmer registration", "የገበሬ ምዝገባ", "Galmee qonnaan bulaa", "ምዝገባ ሓረስታይ"), fields: [
     [w("Full name", "ሙሉ ስም", "Maqaa guutuu", "ምሉእ ስም")], [w("Kebele", "ቀበሌ", "Ganda", "ቀበለ")],
     [w("Main crop", "ዋና ሰብል", "Midhaan ijoo", "ቀንዲ ዘራእቲ"), "choice", w("Teff, Wheat, Barley, Maize, Sorghum, Coffee", "ጤፍ፣ ስንዴ፣ ገብስ፣ በቆሎ፣ ማሽላ፣ ቡና", "Xaafii, Qamadii, Garbuu, Boqqolloo, Mishingaa, Buna", "ጣፍ, ስርናይ, ስገም, ዕፉን, መሸላ, ቡን")],
     [w("Farm size (hectares)", "የመሬት ስፋት (ሄክታር)", "Bal'ina lafaa (hektaara)", "ስፍሓት መሬት (ሄክታር)"), "number"], [w("Main problem", "ዋና ችግር", "Rakkoo ijoo", "ቀንዲ ጸገም")]] },
-  { sub: "tHealth", name: w("Home health visit", "የቤት ለቤት ጤና ጉብኝት", "Daawwannaa fayyaa manaa", "ምብጻሕ ጥዕና ገዛ"), fields: [
+  { sub: "tHealth", icon: "heart", tone: "record", name: w("Home health visit", "የቤት ለቤት ጤና ጉብኝት", "Daawwannaa fayyaa manaa", "ምብጻሕ ጥዕና ገዛ"), fields: [
     [w("Head of the household", "የቤተሰብ ኃላፊ ስም", "Maqaa abbaa warraa", "ስም ሓላፊ ስድራ")], [w("People in the household", "የቤተሰብ ብዛት", "Baay'ina maatii", "ብዝሒ ስድራ"), "number"],
     [w("Is there clean water?", "ንጹህ ውኃ አለ?", "Bishaan qulqulluun jiraa?", "ጽሩይ ማይ ኣሎ ዶ?"), "choice", w("Yes, No", "አዎ፣ የለም", "Eeyyee, Lakki", "እወ, የለን")],
     [w("Date of the visit", "የጉብኝት ቀን", "Guyyaa daawwannaa", "ዕለት ምብጻሕ"), "date"], [w("Notes", "ማስታወሻ", "Yaadannoo", "መዘኻኸሪ")]] },
-  { sub: "tHouse", name: w("Household survey", "የቤተሰብ ጥናት", "Qorannoo maatii", "መጽናዕቲ ስድራ"), fields: [
+  { sub: "tHouse", icon: "home", tone: "forms", name: w("Household survey", "የቤተሰብ ጥናት", "Qorannoo maatii", "መጽናዕቲ ስድራ"), fields: [
     [w("Name", "የተጠያቂ ስም", "Maqaa", "ስም")], [w("Age", "ዕድሜ", "Umurii", "ዕድመ"), "number"],
     [w("Work", "ሥራ", "Hojii", "ስራሕ"), "choice", w("Farmer, Trader, Student, Employee, Other", "ገበሬ፣ ነጋዴ፣ ተማሪ፣ ሠራተኛ፣ ሌላ", "Qonnaan bulaa, Daldalaa, Barataa, Hojjetaa, Kan biraa", "ሓረስታይ, ነጋዳይ, ተማሃራይ, ሰራሕተኛ, ካልእ")], [w("Main opinion", "ዋና አስተያየት", "Yaada ijoo", "ቀንዲ ርእይቶ")]] },
-  { sub: "tAttend", name: w("Meeting attendance", "የስብሰባ ተሳታፊዎች", "Hirmaattota walga'ii", "ተሳተፍቲ ኣኼባ"), fields: [
+  { sub: "tAttend", icon: "people", tone: "file", name: w("Meeting attendance", "የስብሰባ ተሳታፊዎች", "Hirmaattota walga'ii", "ተሳተፍቲ ኣኼባ"), fields: [
     [w("Full name", "ሙሉ ስም", "Maqaa guutuu", "ምሉእ ስም")], [w("Organisation", "ድርጅት", "Dhaabbata", "ትካል")], [w("Phone number", "ስልክ ቁጥር", "Lakkoofsa bilbilaa", "ቁጽሪ ስልኪ"), "number"]] },
+  { sub: "tSales", icon: "bag", tone: "captions", name: w("Daily sales", "የዕለት ሽያጭ", "Gurgurtaa guyyaa", "ዕለታዊ መሸጣ"), fields: [
+    [w("Item", "ዕቃ", "Meeshaa", "ኣቕሓ")], [w("How many", "ብዛት", "Baay'ina", "ብዝሒ"), "number"], [w("Price (birr)", "ዋጋ (ብር)", "Gatii (qarshii)", "ዋጋ (ብር)"), "number"],
+    [w("Paid?", "ተከፍሏል?", "Kaffalameeraa?", "ተኸፊሉ ዶ?"), "choice", w("Yes, Not yet", "አዎ፣ ገና", "Eeyyee, Ammaaf miti", "እወ, ገና")], [w("Customer", "ደንበኛ", "Maamila", "ዓሚል")]] },
 ];
 const split = (s: string) => s.split(/[,፣\n]/).map((x) => x.trim()).filter(Boolean);
-const TYPES = [["text", "fText", "words"], ["number", "fNumber", "list"], ["choice", "fChoice", "check"], ["date", "fDate", "form"]] as const;
+const TYPES = [["text", "fText", "words"], ["number", "fNumber", "hash"], ["choice", "fChoice", "check"], ["date", "fDate", "form"]] as const;
+
+/** The example a form was made from, also for forms from before this was kept. */
+const origin = (x: Form) => TEMPLATES.find((y) => y.sub === x.from || Object.values(y.name).includes(x.name));
+const ICON = Object.fromEntries(TYPES.map(([v, , icon]) => [v, icon]));
 
 export function Forms() {
-  const [list, setList] = useState<{ f: Form; n: number }[] | null>(null);
+  const [list, setList] = useState<{ f: Form; n: number; last: number }[] | null>(null), [peek, setPeek] = useState<(typeof TEMPLATES)[number] | null>(null);
   useEffect(() => { (async () => {
     const e = await all<Entry>("entries");
-    setList((await all<Form>("forms")).sort((a, b) => b.created - a.created).map((x) => ({ f: x, n: e.filter((y) => y.form === x.id).length })));
+    setList((await all<Form>("forms")).map((x) => { const own = e.filter((y) => y.form === x.id); return { f: x, n: own.length, last: Math.max(0, ...own.map((y) => y.created)) }; })
+      .sort((a, b) => Math.max(b.last, b.f.created) - Math.max(a.last, a.f.created)));
   })(); }, []);
-  const from = async (k: number) => {
-    const id = uid(), { name, fields } = TEMPLATES[k];
-    await put("forms", { id, name: pick(name), created: Date.now(), fields: fields.map(([label, type = "text", options]) => ({ id: uid(), label: pick(label), type, ...(options ? { options: split(pick(options)) } : {}) })) } satisfies Form);
+  const make = async ({ name, sub, fields }: (typeof TEMPLATES)[number]) => {
+    const id = uid();
+    await put("forms", { id, name: pick(name), from: sub, created: Date.now(), fields: fields.map(([label, type = "text", options]) => ({ id: uid(), label: pick(label), type, ...(options ? { options: split(pick(options)) } : {}) })) } satisfies Form);
     push("form/" + id);
   };
+  // an example that is in use already is among the person's own forms
+  const rest = TEMPLATES.filter((x) => !list?.some(({ f }) => origin(f) === x));
   return (
     <Page title={t("forms")} wide tone="forms" action={list?.length ? <a class="btn main" href="#/form/new"><Icon n="plus" s={20} />{t("newForm")}</a> : undefined}>
       {list && !list.length && <Empty art="forms" title={t("formsTitle")} text={t("emptyForms")}><a class="btn main" href="#/form/new">{t("newForm")}</a></Empty>}
-      {!!list?.length && <div class="sheets">{list.map(({ f: x, n }) => <a class="paperform" key={x.id} href={"#/form/" + x.id}><strong>{x.name}</strong><span>{x.fields.slice(0, 4).map((y) => <i key={y.id}>{y.label}</i>)}</span><small>{t("entries", { n })}</small></a>)}</div>}
-      {list && <section><h2>{t("templates")}</h2><div class="sheets">{TEMPLATES.map((x, k) => <button type="button" class="paperform new" key={x.sub} onClick={() => from(k)}><strong>{pick(x.name)}</strong><span>{x.fields.slice(0, 4).map(([y]) => <i key={y.en}>{pick(y)}</i>)}</span><small><Icon n="plus" s={16} />{t(x.sub)}</small></button>)}</div></section>}
+      {!!list?.length && <section><h2>{t("yourForms")}</h2><div class="list">{list.map(({ f: x, n, last }) => { const o = origin(x); return (
+        <a class="item own" key={x.id} data-tone={o?.tone ?? "forms"} href={"#/form/" + x.id}><span class="disc"><Icon n={o?.icon ?? "form"} s={22} /></span>
+          <span class="what"><strong>{x.name}</strong><small>{t("entries", { n })}{last > 0 && " · " + t("lastEntry", { t: day(last, false) })}</small></span>
+          <span class="fill"><Icon n="mic" s={17} />{t("fillIn")}</span></a>); })}</div></section>}
+      {list && rest.length > 0 && <section><h2>{t("templates")}</h2><p class="meta">{t("templatesSub")}</p>
+        <div class="examples">{rest.map((x) => <button type="button" key={x.sub} data-tone={x.tone} onClick={() => { setPeek(x); openSheet("example"); }}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{pick(x.name)}</strong><small>{t("questions", { n: x.fields.length })}</small></span></button>)}</div></section>}
+      {peek && <Sheet name="example" title={pick(peek.name)}>
+        <ol class="peek" data-tone={peek.tone}>{peek.fields.map(([label, type = "text", options]) => <li key={label.en}><Icon n={ICON[type]} s={20} /><span>{pick(label)}{options && <small>{split(pick(options)).join(" · ")}</small>}</span></li>)}</ol>
+        <button type="button" class="main big" onClick={async () => { await back(); make(peek); }}>{t("useForm")}</button></Sheet>}
     </Page>
   );
+}
+
+/** What the entries say together. */
+function Results({ form, entries }: { form: Form; entries: Entry[] }) {
+  const sums = summary(form, entries);
+  if (entries.length < 2 || !sums.length) return null;
+  return <section><h2>{t("results")}</h2><div class="results">{sums.map((s) => <div class="panel" key={s.id}><h3>{s.label}</h3>
+    {s.kind === "choice" ? <ul>{s.of.map(([o, n]) => <li key={o}><span>{o}</span><b>{n}</b><div class="bead" style={{ "--part": (100 * n) / s.n + "%" }}><i /></div></li>)}</ul>
+      : <dl><div><dt>{t("average")}</dt><dd>{s.average.toLocaleString("en")}</dd></div><div><dt>{t("total")}</dt><dd>{s.total.toLocaleString("en")}</dd></div></dl>}</div>)}</div></section>;
 }
 
 export function FormEdit({ id }: { id?: string }) {
@@ -55,7 +83,7 @@ export function FormEdit({ id }: { id?: string }) {
   const change = (k: number, p: Partial<Field>) => setFields(fields.map((x, i) => (i === k ? { ...x, ...p } : x)));
   const move = (k: number, d: number) => { const n = [...fields]; [n[k], n[k + d]] = [n[k + d], n[k]]; setFields(n); };
   const save = async () => {
-    const form: Form = { id: id ?? uid(), name: name.trim(), created: old?.created ?? Date.now(), fields: fields.filter((x) => x.label.trim()).map((x) => ({ id: x.id, label: x.label.trim(), type: x.type, ...(x.type === "choice" ? { options: split(raw[x.id] || "") } : { hints: raw[x.id] }) })) };
+    const form: Form = { ...(old?.from ? { from: old.from } : {}), id: id ?? uid(), name: name.trim(), created: old?.created ?? Date.now(), fields: fields.filter((x) => x.label.trim()).map((x) => ({ id: x.id, label: x.label.trim(), type: x.type, ...(x.type === "choice" ? { options: split(raw[x.id] || "") } : { hints: raw[x.id] }) })) };
     await put("forms", form);
     if (id) leave("form/" + id); else replace("form/" + form.id);
   };
@@ -123,6 +151,7 @@ export function FormView({ id }: { id: string }) {
       <div class="bead" style={{ "--part": (100 * done) / form.fields.length + "%" }}><i /></div>
       <div class="answers" key={n}>{form.fields.map((x, k) => <Answer key={x.id} f={x} k={k} value={values[x.id] ?? ""} set={(v) => setValues((o) => ({ ...o, [x.id]: v }))} />)}</div>
       <div class="row"><button type="button" class="main big" disabled={!done} onClick={save}>{t(editing ? "save" : "saveNext")}</button>{editing && <button type="button" onClick={() => { setEditing(null); setValues({}); setN(n + 1); }}>{t("cancel")}</button>}</div>
+      <Results form={form} entries={entries} />
       {entries.length > 0 && <section><div class="bar"><h2>{t("entries", { n: entries.length })}</h2><button type="button" onClick={exportCsv}><Icon n="get" s={20} />{t("csv")}</button></div>
         {entries.slice(0, 100).map((e) => <details class="entry" key={e.id}><summary><strong>{form.fields.map((x) => e.values[x.id]).filter(Boolean).slice(0, 2).join(" · ") || "—"}</strong><small>{day(e.created)}</small><Icon n="down" s={20} /></summary>
           <dl>{form.fields.map((x) => <div key={x.id}><dt>{x.label}</dt><dd>{e.values[x.id] || "—"}</dd></div>)}</dl>
@@ -131,6 +160,8 @@ export function FormView({ id }: { id: string }) {
       <Sheet name="menu" title={form.name}>
         <Act icon="pen" onClick={() => push("form/" + id + "/edit")}>{t("editForm")}</Act>
         {entries.length > 0 && <Act icon="get" onClick={exportCsv}>{t("csv")}</Act>}
+        <Act icon="copy" onClick={async () => { const c = uid(); await put("forms", { ...form, id: c, name: t("copyOf", { t: form.name }), created: Date.now() } satisfies Form); replace("form/" + c); }}>{t("duplicate")}</Act>
+        {entries.length > 0 && <Act icon="trash" danger onClick={async () => { if (await ask({ text: t("sureEntries", { n: entries.length }), more: t("sureDeleteSub"), yes: t("delete"), danger: true })) { for (const e of entries) await del("entries", e.id); setEditing(null); setValues({}); setN(n + 1); load(); } }}>{t("dropEntries")}</Act>}
         <Act icon="trash" danger onClick={remove}>{t("delete")}</Act>
       </Sheet>
     </Page>

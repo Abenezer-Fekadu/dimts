@@ -6,7 +6,7 @@ import { native } from "./engine/native";
 import { here, openSheet, phoneBack, push, sheet, startNav, tab, useRoute } from "./nav";
 import { installed } from "./store/packs";
 import { Ask, FileButton, Icon, LangButton, LangSheet, Sheet, Weave, type Tone } from "./ui";
-import { Captions, Dictate, Record } from "./views/speak";
+import { Captions, Dictate, draft, Record, snip } from "./views/speak";
 import { ACCEPT, ItemView, Library, open, Row, useItems } from "./views/library";
 import { TASKS, Todo, Week } from "./views/home";
 import { FormEdit, Forms, FormView } from "./views/forms";
@@ -37,6 +37,7 @@ function Home() {
         <header><h1>{t(h < 12 ? "morning" : h < 17 ? "afternoon" : "evening")}</h1><LangButton /></header>
         <a class="speak" href="#/dictate/go"><Weave n={46} /><span class="mic"><Icon n="mic" s={34} /></span></a>
         <p><strong>{t("tapTalk")}</strong><span>{t("dictateSub")}</span></p>
+        {draft() && <a class="resume" href="#/dictate/on"><Icon n="pen" s={18} /><span><strong>{t("goOn")}</strong> {snip(draft(), 50)}</span><Icon n="next" s={18} /></a>}
       </div>
       <main>
         <UpdateCard />
@@ -107,7 +108,7 @@ function App() {
     <>
       {!packs.length ? <Setup /> : <div class={"app" + (top ? "" : " deep") + (page === "captions" ? " full" : "")} data-tone={TONES[page]}>
         <Nav page={page} />
-        {page === "dictate" ? <Dictate go={a === "go"} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
+        {page === "dictate" ? <Dictate mode={a} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
           : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
             : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
         <LangSheet /><News />
