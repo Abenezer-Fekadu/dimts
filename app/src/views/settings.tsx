@@ -4,7 +4,7 @@ import { native } from "../engine/native";
 import { backup, restore } from "../store/backup";
 import { items, used } from "../store/db";
 import { day, explain, pick, t, UI, type Key } from "../i18n";
-import { set, setPrefs, spoken, state, toast, useApp } from "../state";
+import { ethiopian, set, setPrefs, spoken, state, toast, useApp } from "../state";
 import { FileButton, giveFile, Icon, Page, Seg, Switch, Weave } from "../ui";
 import { inline } from "../text/markdown";
 import { check, install, lastCheck, releases, type Release } from "../update";
@@ -81,11 +81,12 @@ function Updates() {
 function Data() {
   const { library } = useApp(), [n, setN] = useState(0), [size, setSize] = useState(0), [sound, setSound] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { items().then((l) => setN(l.length)); used().then(setSize); }, [library]);
-  const save = async () => { setBusy(true); try { await giveFile(await backup(state.prefs.words, sound)); } catch (e) { toast(explain(e)); } setBusy(false); };
+  const save = async () => { setBusy(true); try { await giveFile(await backup(state.prefs.words, sound, state.prefs.fixes)); } catch (e) { toast(explain(e)); } setBusy(false); };
   const bring = async ([f]: File[]) => {
     try {
       const r = await restore(f);
       if (r.words && !state.prefs.words) setPrefs({ words: r.words });
+      if (r.fixes?.length) setPrefs({ fixes: [...state.prefs.fixes, ...r.fixes.filter((f) => !state.prefs.fixes.some((x) => x[0] === f[0]))] });
       set({ library: state.library + 1 });
       toast(t("restored", { n: r.items, f: r.forms }));
     } catch (e) { toast(explain(e)); }
@@ -111,10 +112,12 @@ export function Settings() {
       <Group icon="moon" title={t("appearance")}>
         <Line title={t("appLang")}><UiLang /></Line>
         <div class="looks"><Look v="auto" name="themeAuto" /><Look v="light" name="themeLight" /><Look v="dark" name="themeDark" /></div>
+        <Line title={t("etClock")} sub={t("etClockSub", { t: day(Date.now()) })}><Switch label={t("etClock")} on={ethiopian()} set={(et) => setPrefs({ et })} /></Line>
         <Line title={t("size")}><Seg label={t("size")} value={prefs.text} set={(text) => setPrefs({ text })} of={[[0.9, <span style={{ fontSize: "0.8em" }}>ሀ</span>], [1, "ሀ"], [1.15, <span style={{ fontSize: "1.2em" }}>ሀ</span>], [1.3, <span style={{ fontSize: "1.4em" }}>ሀ</span>]]} /></Line>
       </Group>
       <Group icon="star" title={t("myWords")} sub={t("myWordsSub")}>
         <textarea rows={4} value={prefs.words} placeholder={t("myWordsHint")} aria-label={t("myWords")} onInput={(e) => setPrefs({ words: e.currentTarget.value })} />
+        {prefs.fixes.length > 0 && <div class="fixes"><h3>{t("learned")}</h3><ul>{prefs.fixes.map((f) => <li key={f[0]}><span><s>{f[0]}</s> <Icon n="next" s={14} /> <b>{f[1]}</b></span><button type="button" class="icon" aria-label={t("remove")} onClick={() => setPrefs({ fixes: prefs.fixes.filter((x) => x !== f) })}><Icon n="x" s={18} /></button></li>)}</ul></div>}
       </Group>
       <Group icon="spark" title={t("power")} sub={t("powerSub")}>
         <Seg label={t("power")} value={prefs.power} set={(power) => setPrefs({ power })} of={(["auto", "on", "off"] as const).map((v) => [v, t(v)] as const)} />

@@ -2,6 +2,10 @@
  * Notes are kept as Markdown: readable anywhere, a few bytes, and shown and edited here as a formatted page.
  * Known: # ## ### headings, - and 1. lists, - [ ] tasks, > quotes, --- lines, **bold**, *italic*, ==marked==.
  */
+import { BELL, readStamp } from "./when";
+/** How the time of a reminder is written for people; set by the app (src/i18n.ts). */
+export const say = { when: (at: number, repeat: string) => new Date(at).toLocaleString() + (repeat ? " ↻" : "") };
+const bell = new RegExp(BELL.source, "g");
 export type Block =
   | { t: "h"; level: 1 | 2 | 3; s: string } | { t: "p" | "q"; s: string } | { t: "hr" }
   | { t: "ul" | "ol"; items: string[] } | { t: "task"; items: { s: string; done: boolean }[] };
@@ -34,7 +38,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** Text is escaped first: nothing in a note can become a tag of its own. */
 export const inline = (s: string) => esc(s)
   .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1<em>$2</em>")
-  .replace(/==(\S(?:.*?\S)?)==/g, "<mark>$1</mark>").replace(/\n/g, "<br>");
+  .replace(/==(\S(?:.*?\S)?)==/g, "<mark>$1</mark>").replace(/\n/g, "<br>")
+  .replace(bell, (_, d: string, r = "") => ` <time contenteditable="false" data-at="${(d + " " + r).trim()}">⏰ ${esc(say.when(readStamp(d), r))}</time>`);
 
 export function toHtml(md: string): string {
   return parse(md).map((b) => {
@@ -58,6 +63,7 @@ export function fromDom(root: Node): string {
     const e = n as HTMLElement, inner = [...n.childNodes].map(text).join("");
     switch (e.tagName) {
       case "BR": return "\n";
+      case "TIME": return e.dataset.at ? "⏰ " + e.dataset.at : inner;
       case "B": case "STRONG": return wrap(inner, "**");
       case "I": case "EM": return wrap(inner, "*");
       case "MARK": return wrap(inner, "==");
@@ -91,10 +97,10 @@ export function fromDom(root: Node): string {
   return out.join("\n\n");
 }
 
-const bare = (s: string) => s.replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1$2").replace(/==(\S(?:.*?\S)?)==/g, "$1");
+const bare = (s: string) => s.replace(bell, (_, d: string, r = "") => ` (${say.when(readStamp(d), r)})`).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1$2").replace(/==(\S(?:.*?\S)?)==/g, "$1");
 /** For places without formatting (SMS), and with `chat` for WhatsApp and Telegram, where *stars* make bold. */
 export function toText(md: string, chat = false): string {
-  const line = (s: string) => (chat ? s.replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "\u0001$1\u0001").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1_$2_").replace(/\u0001/g, "*").replace(/==(\S(?:.*?\S)?)==/g, "*$1*") : bare(s));
+  const line = (s: string) => (chat ? s.replace(bell, (_, d: string, r = "") => ` (${say.when(readStamp(d), r)})`).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "\u0001$1\u0001").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1_$2_").replace(/\u0001/g, "*").replace(/==(\S(?:.*?\S)?)==/g, "*$1*") : bare(s));
   return parse(md).map((b) => {
     switch (b.t) {
       case "h": return chat ? `*${bare(b.s)}*` : bare(b.s);

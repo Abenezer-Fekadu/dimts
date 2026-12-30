@@ -2,23 +2,23 @@ import { all, part, put, type Entry, type Form, type Item } from "./db";
 
 /** Everything in one file: "DIMTSB1\n", the length of the list, the list (JSON), then the sound one after another. */
 const MAGIC = "DIMTSB1\n";
-interface List { made: number; words: string; items: Item[]; forms: Form[]; entries: Entry[]; audio: { id: string; sizes: number[] }[] }
+interface List { made: number; words: string; fixes?: [string, string][]; items: Item[]; forms: Form[]; entries: Entry[]; audio: { id: string; sizes: number[] }[] }
 
-export async function backup(words: string, sound: boolean): Promise<File> {
+export async function backup(words: string, sound: boolean, fixes: [string, string][] = []): Promise<File> {
   const items = await all<Item>("items"), audio: List["audio"] = [], data: Blob[] = [];
   if (sound) for (const i of items) {
     const sizes: number[] = [];
     for (let n = 0, b; (b = await part<Uint8Array>("audio", i.id, n)); n++) { sizes.push(b.length); data.push(new Blob([b as BlobPart])); }
     if (sizes.length) audio.push({ id: i.id, sizes });
   }
-  const list: List = { made: Date.now(), words, items, forms: await all("forms"), entries: await all("entries"), audio };
+  const list: List = { made: Date.now(), words, fixes, items, forms: await all("forms"), entries: await all("entries"), audio };
   const json = new TextEncoder().encode(JSON.stringify(list)), len = new DataView(new ArrayBuffer(4));
   len.setUint32(0, json.length, true);
   return new File([MAGIC, len.buffer, json, ...data], `dimts-${new Date().toLocaleDateString("sv")}.dimts`, { type: "application/octet-stream" });
 }
 
 /** Puts back what the file has. What is on the device stays, except where the file holds the same thing. */
-export async function restore(f: Blob): Promise<{ items: number; forms: number; words: string }> {
+export async function restore(f: Blob): Promise<{ items: number; forms: number; words: string; fixes?: [string, string][] }> {
   const start = MAGIC.length + 4;
   if ((await f.slice(0, MAGIC.length).text()) !== MAGIC) throw new Error("backup");
   const n = new DataView(await f.slice(MAGIC.length, start).arrayBuffer()).getUint32(0, true);
@@ -36,5 +36,5 @@ export async function restore(f: Blob): Promise<{ items: number; forms: number; 
   for (const i of l.items) await put("items", has.has(i.id) || kept.has(i.id) ? i : { ...i, dur: 0, done: true });
   for (const x of l.forms) await put("forms", x);
   for (const x of l.entries) await put("entries", x);
-  return { items: l.items.length, forms: l.forms.length, words: l.words };
+  return { items: l.items.length, forms: l.forms.length, words: l.words, fixes: l.fixes };
 }

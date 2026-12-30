@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { join } from "../text/words";
 import { short } from "../text/subtitles";
 import { toHtml, toText } from "../text/markdown";
-import { t } from "../i18n";
-import { set, setPrefs, state, toast, useApp } from "../state";
+import { t, whenText } from "../i18n";
+import { ethiopian, offer, set, setPrefs, state, toast, useApp } from "../state";
 import { back, here, leave, rename, replace, sheet } from "../nav";
 import { ask, choose, copyRich, Icon, LangButton, MicButton, Page, Seg, shareText, Status, useListen, Weave } from "../ui";
 import { TranslateButton, TranslateSheet } from "./translate";
 import { Editor, type EditorApi } from "../editor";
 import { put, uid, type Item } from "../store/db";
+import { asksToRemind, parseWhen } from "../text/when";
+import { corrections } from "../text/learn";
+import { add } from "./home";
 import { AudioStore, titleOf, wordsOf } from "../jobs";
 import type { Word } from "../engine/types";
 
@@ -38,7 +41,18 @@ export const snip = (md: string, n = 90) => { const s = toText(md).replace(/\s+/
 export function Dictate({ mode }: { /** "go": listen right away. "on": continue the text that waits. */ mode?: string }) {
   const [waits, setWaits] = useState(() => (mode === "on" ? "" : draft())), used = useRef(!waits);
   const [md, setMd] = useState(() => (mode === "on" ? draft() : "")), api = useRef<EditorApi | null>(null);
-  const l = useListen({ onDone: (w, _, left) => { if (!left) api.current?.settle(join(w)); else { if (w.length) keep([md, join(w).replace(/\n+/g, "\n\n")].filter(Boolean).join(" ")); leftBehind(); } } });
+  const l = useListen({ onDone: (w, _, left) => { if (!left) { heard.current += " " + join(w); const was = md; api.current?.settle(join(w)); if (asksToRemind(join(w))) reminder(join(w), was); } else { if (w.length) keep([md, join(w).replace(/\n+/g, "\n\n")].filter(Boolean).join(" ")); leftBehind(); } } });
+  /** What the engine wrote, to see later which words were corrected. */
+  const heard = useRef(""), now = useRef(md);
+  now.current = md;
+  /** "Remind me..." in the middle of a dictation. When that was all, there is no text to keep. */
+  const reminder = async (s: string, was: string) => {
+    const w = parseWhen(s, new Date(), ethiopian());
+    if (!w || !await ask({ text: t("remindAsk"), more: `“${w.s || s}” · ${whenText(w.at, w.repeat)}`, yes: t("remindMe") })) return;
+    await add(s);
+    if (!was.trim()) { api.current?.load(""); keep(""); }
+  };
+  useEffect(() => () => { if (heard.current) offer(corrections(heard.current, toText(now.current))); }, []);
   const busy = l.phase !== "idle", has = !busy && !!md.trim();
   const keep = (s: string) => { setMd(s); setDraft(s); };
   useEffect(() => {
@@ -54,6 +68,8 @@ export function Dictate({ mode }: { /** "go": listen right away. "on": continue 
   const begin = (s: string) => { used.current = true; setMd(s); setWaits(""); if (mode === "go") l.start(); };
   const save = async () => {
     const s = md;
+    offer(corrections(heard.current, toText(s)));
+    heard.current = "";
     api.current?.load("");
     const id = await toLibrary(s);
     toast(t("saved"));

@@ -4,7 +4,7 @@ import { decode, Encoder, toFloat } from "./audio/adpcm";
 import { openSound } from "./audio/file";
 import { delParts, get, part, put, uid, type Item } from "./store/db";
 import { explain } from "./i18n";
-import { recognize, set, state, toast } from "./state";
+import { learned, recognize, set, state, toast } from "./state";
 import { segments } from "./text/words";
 
 const stopped = new Set<string>();
@@ -65,6 +65,7 @@ async function write(item: Item, sound: AsyncIterable<Float32Array>) {
     // a quiet talk gives the same words both times: then it stays a talk
     if (count(sung) > count(words) * 1.25 + 3) { words = sung; song = true; }
   }
+  words = learned(words);
   // the title or a correction may have changed meanwhile
   const now = (await get<Item>("items", item.id)) ?? item;
   await put("items", { ...now, dur: item.dur, lang: item.lang, words, done: true, song: song || item.song, title: now.title || titleOf(words) });

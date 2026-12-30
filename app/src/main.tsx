@@ -1,13 +1,14 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { explain, t, type Key } from "./i18n";
-import { look, setPacks, state, toast as say, useApp } from "./state";
+import { look, remember, set, setPacks, state, toast as say, useApp } from "./state";
 import { native } from "./engine/native";
 import { here, openSheet, phoneBack, push, sheet, startNav, tab, useRoute } from "./nav";
 import { installed } from "./store/packs";
 import { Ask, FileButton, Icon, LangButton, LangSheet, Sheet, Weave, type Tone } from "./ui";
 import { Captions, Dictate, draft, Record, snip } from "./views/speak";
 import { ACCEPT, ItemView, Library, open, Row, useItems } from "./views/library";
+import { startReminders, syncReminders } from "./reminders";
 import { TASKS, Todo, Week } from "./views/home";
 import { FormEdit, Forms, FormView } from "./views/forms";
 import { KeyboardPage, Notes, Settings, UpdateCard, useKeyboard, WhatsNew } from "./views/settings";
@@ -78,6 +79,15 @@ function News() {
   return r && <Sheet name="news" title={t("whatsNew")}><Notes r={r} /></Sheet>;
 }
 
+/** After a correction: the app offers to get it right by itself next time. */
+function LearnCard() {
+  const { learn } = useApp(), [f] = learn;
+  if (!f) return null;
+  const next = () => set({ learn: state.learn.slice(1) });
+  return <div class="learn" role="alertdialog" aria-label={t("learnAsk")}><Icon n="spark" /><div><strong>{t("learnAsk")}</strong><p><s>{f[0]}</s> <Icon n="next" s={14} /> <b>{f[1]}</b></p><small>{t("learnSub", { a: f[0], b: f[1] })}</small></div>
+    <div class="row end"><button type="button" class="small quiet" onClick={next}>{t("learnNo")}</button><button type="button" class="small main" onClick={() => { remember(f); next(); }}>{t("learnYes")}</button></div></div>;
+}
+
 const TONES: Record<string, Tone> = { dictate: "dictate", record: "record", captions: "captions", forms: "forms", form: "forms" };
 function App() {
   const { packs, toast, prefs } = useApp(), [page, a, b] = useRoute();
@@ -90,6 +100,8 @@ function App() {
     addEventListener("dimts-shared", take);
     return () => removeEventListener("dimts-shared", take);
   }, [packs?.length]);
+  const { library } = state;
+  useEffect(() => { if (packs?.length) syncReminders(); }, [library, !packs?.length, prefs.ui]);
   // from the long first page into the app
   useEffect(() => { if (packs?.length) scrollTo(0, 0); }, [!packs?.length]);
   // the phone's clock lies on the page: dark on light pages, white on green and dark ones
@@ -111,7 +123,7 @@ function App() {
         {page === "dictate" ? <Dictate mode={a} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
           : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
             : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
-        <LangSheet /><News />
+        <LangSheet /><News /><LearnCard />
       </div>}
       <Ask />
       <div class={"toast" + (toast ? " up" : "")} role="status">{toast}</div>
@@ -138,6 +150,7 @@ addEventListener("keydown", (ev) => {
 });
 window.dimtsBack = () => phoneBack(() => say(t("pressAgain")));
 startNet();
+startReminders();
 look();
 render(<App />, document.getElementById("app")!);
 startUpdates(ENGINE_FILES);

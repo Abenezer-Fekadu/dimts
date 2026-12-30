@@ -1,5 +1,39 @@
 [
  {
+  "version": "0.3.0",
+  "date": "2026-12-30",
+  "title": {
+   "en": "It reminds you, and it learns",
+   "am": "ያስታውስዎታል፣ ይማራልም",
+   "om": "Isin yaadachiisa, ni barata",
+   "ti": "የዘኻኽረኩም፣ ይመሃር እውን"
+  },
+  "notes": {
+   "en": [
+    "**Reminders by voice**: under To do, say “call Almaz tomorrow at 9 in the morning”, once, every day or every week. On Android it rings even when the app is closed.",
+    "In Amharic, three in the morning is 9:00, and dates like “ጥር 11” are understood. The **Ethiopian calendar and clock** can be switched on in Settings.",
+    "Say “remind me…” while dictating, and the app offers to set the reminder.",
+    "**It learns from your corrections**: fix a name or a place once, tap Remember, and it is written right from then on, also with the voice keyboard."
+   ],
+   "am": [
+    "**ማስታወሻ በድምፅ**፦ በ“የሚሠሩ” ሥር “ነገ ጠዋት በሦስት ሰዓት ለአልማዝ መደወል” ይበሉ፤ አንድ ጊዜ፣ በየቀኑ ወይም በየሳምንቱ። በAndroid መተግበሪያው ቢዘጋም ይጮኻል።",
+    "የኢትዮጵያ ሰዓትና ቀን ይገባዋል፦ “በሦስት ሰዓት”፣ “ጥር 11”። በቅንብር ውስጥ መቀየር ይቻላል።",
+    "በድምፅ ሲጽፉ “አስታውሰኝ” ካሉ ማስታወሻ እንዲይዝ ይጠይቃል።",
+    "**ከእርምቶችዎ ይማራል**፦ ስም ወይም ቦታ አንድ ጊዜ ያርሙ፣ “አስታውስ” ይንኩ፤ ከዚያ በኋላ በትክክል ይጽፈዋል፣ በድምፅ ኪቦርዱም ጭምር።"
+   ],
+   "om": [
+    "**Yaadachiisa sagaleen**: hojii fi yeroo isaa dubbadhaa; al tokko, guyyaa hunda yookaan torban hunda. Android irratti appichi cufaa yoo ta'es ni bilbila.",
+    "**Kaalaandarii fi sa'aatii Itoophiyaa** qindaa'ina keessatti banuu dandeessu.",
+    "**Sirreeffama keessan irraa barata**: maqaa tokko al tokko sirreessaa, Yaadadhu tuqaa; sana booda sirriitti barreessa."
+   ],
+   "ti": [
+    "**መዘኻኸሪ ብድምጺ**፦ ዝስራሕ ነገርን ግዜኡን ተዛረቡ፤ ሓንሳብ፣ መዓልታዊ ወይ ሰሙናዊ። ኣብ Android እቲ መተግበሪ ዕጹው እኳ እንተኾነ ይድውል።",
+    "**ናይ ኢትዮጵያ ዕለትን ሰዓትን** ኣብ ቅጥዕታት ክቕየር ይከኣል።",
+    "**ካብ እርማትኩም ይመሃር**፦ ስም ወይ ቦታ ሓንሳብ ኣርሙ፣ “ዘክር” ጠውቑ፤ ድሕሪኡ ብትኽክል ይጽሕፎ።"
+   ]
+  }
+ },
+ {
   "version": "0.2.4",
   "date": "2026-12-30",
   "title": {

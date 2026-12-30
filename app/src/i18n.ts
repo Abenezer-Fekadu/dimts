@@ -1,4 +1,5 @@
-import { state } from "./state";
+import { ethiopian, state } from "./state";
+import { say } from "./text/markdown";
 import om from "./lang/om.json";
 import ti from "./lang/ti.json";
 
@@ -27,7 +28,7 @@ const T = {
   title: ["ርዕስ", "Title"], keyPoints: ["ዋና ዋና ዓረፍተ ነገሮች", "Key sentences"], keyNote: ["ከጽሑፉ የተመረጡ ናቸው፤ ይንኩና ያዳምጡ።", "Picked from the text as they were said. Tap one to hear it."],
   transcript: ["ጽሑፍ", "Text"], subtitles: ["የቪዲዮ ጽሑፍ", "Subtitles"], tapToHear: ["ለማዳመጥ ዓረፍተ ነገሩን ይንኩ፤ ለማረም እርሳሱን።", "Tap a sentence to hear it, the pencil to correct it."],
   withTimes: ["ጽሑፍ ከሰዓት ጋር", "Text with times"], plainText: ["ተራ ጽሑፍ", "Plain text"],
-  tasks: ["የሚሠሩ", "To do"], taskHint: ["የሚሠራ ነገር ይናገሩ ወይም ይጻፉ", "Say or type something to do"], add: ["ጨምር", "Add"], tasksDone: ["ሁሉም ተሠርቷል።", "All done."],
+  tasks: ["የሚሠሩ", "To do"], taskHint: ["ለምሳሌ፦ “ነገ በሦስት ሰዓት ለአልማዝ መደወል”", "“Call Almaz tomorrow at 9”"], add: ["ጨምር", "Add"], tasksDone: ["ሁሉም ተሠርቷል።", "All done."],
   tasksSub: ["ከማስታወሻዎችዎ ውስጥ ያሉ የሚሠሩ ነገሮችም እዚህ ይታያሉ።", "Tasks from your notes show up here too."],
   myWeek: ["ይህ ሳምንት", "Your week"], weekWords: ["{n} ቃላት ተጽፈዋል", "{n} words written"], weekSaved: ["በስልክ ከመጻፍ ወደ {n} ደቂቃ ያህል ተርፏል", "About {n} minutes of typing saved"],
   weekEmpty: ["ሲናገሩ ሳምንትዎ እዚህ እንደ ጥበብ ይሸመናል።", "Your week is woven here as you talk."],
@@ -58,6 +59,7 @@ const T = {
   keyboardOn: ["አብራ", "Turn it on"], keyboardPick: ["ኪቦርድ ምረጥ", "Choose keyboard"],
   keyboardHome: ["በማንኛውም መተግበሪያ ይናገሩ", "Talk in any app"], keyboardHomeSub: ["Telegram፣ WhatsApp፣ SMS… አንዴ ያዘጋጁ።", "Telegram, WhatsApp, SMS… Set it up once."], kb1: ["ኪቦርዱን ይፍቀዱ", "Allow the keyboard"], kb1Sub: ["በስልኩ ቅንብር ውስጥ “Dimts ድምፅ” የሚለውን ያብሩ። አንድሮይድ ለሁሉም ኪቦርድ ማስጠንቀቂያ ያሳያል።", "Switch on “Dimts ድምፅ” in the phone's list. Android shows a warning there for every keyboard."], kb2: ["ወደ ድምፅ ይቀይሩ", "Switch to it"], kb2Sub: ["በሚጽፉበት ጊዜ በገጹ ግርጌ ያለውን የኪቦርድ ምልክት ይንኩ (ወይም የክፍተት ቁልፉን ይዘው ይቆዩ)፣ ከዚያ “Dimts ድምፅ” ይምረጡ።", "While typing, tap the small keyboard sign at the bottom of the screen, or hold the space bar. Then choose “Dimts ድምፅ”."], kb3: ["ይናገሩ", "Talk"], kb3Sub: ["ወዲያው ማዳመጥ ይጀምራል። ⌨ ABC ወደ ተለመደው ኪቦርድዎ ይመልሳል።", "It starts listening at once. ⌨ ABC goes back to your usual keyboard."], kbTry: ["እዚህ ይሞክሩት", "Try it here"], kbShow: ["እንዴት እንደሚሠራ", "How to use it"], keys: ["አቋራጭ ቁልፎች", "Keyboard shortcuts"], keyTalk: ["ተናገር / አቁም", "Talk / stop"], keyTabs: ["ክፍሎች", "Sections"],
   yourForms: ["የእርስዎ ቅጾች", "Your forms"], templatesSub: ["ለመጀመር አንዱን ይምረጡ። የራስዎ ቅጂ ይሆናል፤ ጥያቄዎቹንም መቀየር ይችላሉ።", "Examples to start from. Pick one and it becomes your own form, to change as you like."], useForm: ["ይህን ቅጽ ተጠቀም", "Use this form"], questions: ["{n} ጥያቄዎች", "{n} questions"], fillIn: ["ሙላ", "Fill in"], lastEntry: ["የመጨረሻው {t}", "last {t}"], results: ["ውጤት", "Results"], average: ["አማካይ", "Average"], total: ["ድምር", "Total"], duplicate: ["ቅጂ ሥራ", "Make a copy"], copyOf: ["{t} (ቅጂ)", "{t} (copy)"], dropEntries: ["መልሶቹን ሁሉ ሰርዝ", "Delete all entries"], sureEntries: ["{n} መልሶች ይሰረዙ?", "Delete all {n} entries?"], tSales: ["ንግድ", "Sales"], select: ["ምረጥ", "Select"], selected: ["{n} ተመርጠዋል", "{n} selected"], sureMany: ["የተመረጡት {n} ይሰረዙ?", "Delete these {n}?"], sureManySub: ["ድምፃቸውም ጽሑፋቸውም ከዚህ መሣሪያ ይጠፋል። መመለስ አይቻልም።", "Their sound and text leave this device. They cannot be brought back."], deletedN: ["{n} ተሰርዘዋል", "{n} deleted"], keepText: ["ጽሑፉ ይቀመጥ?", "Save this text?"], later: ["በኋላ እቀጥላለሁ", "Keep for later"], discard: ["አጥፋው", "Discard"], leftOff: ["ካቆሙበት ይቀጥሉ?", "Continue where you left off?"], goOn: ["ቀጥል", "Continue"], startNew: ["አዲስ ጀምር", "Start new"], startNewSub: ["“አዲስ ጀምር” ይህን ጽሑፍ በማህደር ያስቀምጠዋል።", "“Start new” puts this text in your library."],
+  weekly: ["በየሳምንቱ", "Every week"], tomorrow: ["ነገ", "Tomorrow"], everyDay: ["በየቀኑ", "Every day"], everyWeek: ["በየሳምንቱ {d}", "Every {d}"], etMorning: ["ጠዋት", "in the morning"], etAfternoon: ["ከሰዓት", "in the afternoon"], etEvening: ["ማታ", "in the evening"], etNight: ["ሌሊት", "at night"], etClock: ["የኢትዮጵያ ቀንና ሰዓት", "Ethiopian calendar and clock"], etClockSub: ["አሁን፦ {t}", "Now: {t}"], reminder: ["ማስታወሻ ደወል", "Reminder"], remindMe: ["አስታውሰኝ", "Remind me"], remindSet: ["አስታውስዎታለሁ፦ {t}", "I will remind you: {t}"], remindAsk: ["ማስታወሻ ደወል ይያዝ?", "Set this reminder?"], remindSay: ["ጊዜውን ይናገሩ፦ “ነገ ጠዋት በሦስት ሰዓት”", "Say when: “tomorrow at 9 in the morning”"], remindNot: ["ጊዜውን አልሰማሁም፦ “{t}”", "No time heard in “{t}”"], remindOff: ["ደወሉን አስወግድ", "No reminder"], remindOnce: ["አንድ ጊዜ", "Once"], in1h: ["ከ1 ሰዓት በኋላ", "In 1 hour"], thisEvening: ["ዛሬ ማታ", "This evening"], tomorrowMorning: ["ነገ ጠዋት", "Tomorrow morning"], inAWeek: ["በሚቀጥለው ሳምንት", "In a week"], toCalendar: ["ወደ ስልኩ ቀን መቁጠሪያ", "To the calendar"], webRemind: ["በድረ ገጽ መተግበሪያው ክፍት ሲሆን ብቻ ነው የሚያስታውሰው። ሁልጊዜ እንዲጮህ ወደ ቀን መቁጠሪያ ይጨምሩት።", "The web app can only remind you while it is open. Put it in your calendar and it always rings."], noNotify: ["ስልኩ ማሳወቂያዎችን ከልክሏል። በስልኩ ቅንብር ውስጥ ለDimts ይፍቀዱ።", "The phone does not allow notifications. Allow them for Dimts in the phone's settings."], snooze: ["ከ10 ደቂቃ በኋላ", "In 10 minutes"], next1: ["ቀጣዩ፦ {t}", "Next: {t}"], learnAsk: ["ይህን ላስታውስ?", "Remember this?"], learnSub: ["ከአሁን በኋላ “{a}” ስሰማ “{b}” ብዬ እጽፋለሁ።", "From now on I write “{b}” when I hear “{a}”."], learnYes: ["አስታውስ", "Remember"], learnNo: ["አይ", "No"], learned: ["ከእርምቶችዎ የተማርኩት", "Learned from your corrections"],
   size: ["የፊደል መጠን", "Text size"],
   eMic: ["ማይክሮፎን አልተፈቀደም። በቅንብር ውስጥ ይፍቀዱለት።", "The microphone is not allowed. Allow it for this app in your browser or phone settings."],
   eNoMic: ["ማይክሮፎን አልተገኘም።", "No microphone was found."],
@@ -128,10 +130,23 @@ export function explain(e: unknown): string {
   if (m === "full") return t("eFull");
   return t("eOther", { t: m });
 }
-const place = () => ({ en: "en-GB", am: "am-ET-u-ca-ethiopic", om: "om-ET", ti: "ti-ET-u-ca-ethiopic" })[state.prefs.ui];
-export function day(ms: number, time = true): string {
-  return new Date(ms).toLocaleString(place(), { day: "numeric", month: "short", ...(time ? { hour: "numeric", minute: "2-digit" } : {}) });
+const place = (et = ethiopian()) => ({ en: "en-GB", am: "am-ET", om: "om-ET", ti: "ti-ET" })[state.prefs.ui] + (et ? "-u-ca-ethiopic" : "-u-ca-gregory");
+/** 9:00 is three in the morning: the hours of Ethiopia begin at sunrise and at sunset. */
+export function clock(ms: number, et = ethiopian()): string {
+  const d = new Date(ms), h = d.getHours(), min = String(d.getMinutes()).padStart(2, "0");
+  return et ? `${(h + 5) % 12 + 1}:${min} ${t(h < 6 ? "etNight" : h < 12 ? "etMorning" : h < 18 ? "etAfternoon" : "etEvening")}` : `${h}:${min}`;
 }
+export function day(ms: number, time = true, et = ethiopian()): string {
+  return new Date(ms).toLocaleDateString(place(et), { day: "numeric", month: "short" }) + (time ? ", " + clock(ms, et) : "");
+}
+/** Time of a reminder: today, tomorrow, a weekday, then the date. */
+export function whenText(ms: number, repeat = "", et = ethiopian()): string {
+  const d = new Date(ms), n = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 864e5);
+  const name = d.toLocaleDateString(place(et), { weekday: "long" });
+  if (repeat) return (repeat === "daily" ? t("everyDay") : t("everyWeek", { d: name })) + ", " + clock(ms, et);
+  return (days === 0 ? t("today") : days === 1 ? t("tomorrow") : days > 1 && days < 7 ? name : day(ms, false, et)) + ", " + clock(ms, et);
+}
+say.when = (at, repeat) => whenText(at, repeat);
 /** Heading for things of the same time: today, yesterday, this week, then the month. */
 export function group(ms: number): string {
   const d = new Date(ms), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);

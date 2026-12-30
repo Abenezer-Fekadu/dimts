@@ -3,7 +3,7 @@ import { items, get, parts, put, removeItem, type Item } from "../store/db";
 import { cancelJob, dropAudio, importFile, rewrite } from "../jobs";
 import { Act, ask, copyRich, Empty, FileButton, giveFile, Icon, Page, Seg, shareText, Sheet, textFile, type Tone } from "../ui";
 import { day, explain, group, t } from "../i18n";
-import { set, setPrefs, spoken, state, toast, useApp } from "../state";
+import { offer, set, setPrefs, spoken, state, toast, useApp } from "../state";
 import { back, leave, push, sheet, useSheet } from "../nav";
 import { langName } from "../store/catalog";
 import { keySentences, matches } from "../text/amharic";
@@ -15,6 +15,7 @@ import { Editor, type EditorApi } from "../editor";
 import { INTO, intoName, mark, translateItem } from "../translate";
 import { Into, Note, Offline, TranslateButton } from "./translate";
 import { wordsOf } from "../jobs";
+import { corrections } from "../text/learn";
 import { levels, wav } from "../audio/adpcm";
 
 export const ACCEPT = "audio/*,video/*,.ogg,.oga,.opus,.m4a,.mp3,.wav,.webm,.mkv,.mov,.mp4,.aac,.flac";
@@ -178,6 +179,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     change({ words });
     const more = fix ? words.filter((w) => swap(w.text, fix) !== w.text).length : 0;
     if (fix && more && await ask({ text: t("fixAll", { n: more }), more: `${fix[0]} → ${fix[1]}`, yes: t("fixAllYes") })) change({ words: words.map((w) => ({ ...w, text: swap(w.text, fix) })) });
+    offer(corrections(s.text, text));
   };
   const name = item.title || t(KIND[item.kind]), sound = item.dur > 0, plain = join(item.words);
   const make = () => makeNote({ title: name, when: day(item.created) + (sound ? " · " + short(item.dur) : ""), segs, keys, marks: item.marks, words: { marks: t("marks"), keys: t("keyPoints"), text: t("transcript") } });

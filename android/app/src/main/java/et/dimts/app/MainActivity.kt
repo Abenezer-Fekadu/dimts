@@ -42,6 +42,7 @@ class MainActivity : Activity() {
         const val HOME = "https://$HOST/index.html"
         const val MIC = 1
         const val PICK = 2
+        const val NOTE = 3
         @Suppress("DEPRECATION")
         const val UNDER_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
@@ -191,6 +192,7 @@ class MainActivity : Activity() {
     private fun hasMic() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     override fun onRequestPermissionsResult(code: Int, p: Array<String>, r: IntArray) {
+        if (code == NOTE) { answered.release(); return }
         asking?.let { if (hasMic()) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
         asking = null
     }
@@ -200,6 +202,18 @@ class MainActivity : Activity() {
         val many = d?.clipData?.let { c -> Array(c.itemCount) { c.getItemAt(it).uri } }
         picking?.onReceiveValue(if (result == RESULT_OK) many ?: d?.data?.let { arrayOf(it) } else null)
         picking = null
+    }
+
+    private val answered = java.util.concurrent.Semaphore(0)
+    /** Whether reminders may be shown. Asks when that was never decided, and waits for the answer; not on the main thread. */
+    fun allowNotes(): Boolean {
+        val m = getSystemService(android.app.NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 33 && !m.areNotificationsEnabled()) {
+            answered.drainPermits()
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTE) }
+            answered.tryAcquire(60, java.util.concurrent.TimeUnit.SECONDS)
+        }
+        return m.areNotificationsEnabled()
     }
 
     fun shareText(s: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null))

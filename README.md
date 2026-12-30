@@ -18,6 +18,8 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Translate** a text into 17 languages, Afaan Oromo, Tigrinya and Somali among them, when there is internet.
 - **Live captions** in large letters, **forms** filled in by voice with results at a glance and Excel export, search across everything said.
 - **Songs**: music is noticed, and listened to again for the words.
+- **Reminders** set by voice, in the Ethiopian or the international calendar and clock; they ring with the app closed on Android.
+- **Learns** the names and places you correct.
 - **To do** list filled by voice, gathering the tasks of all notes, and the week woven as a tibeb border.
 - **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
 - **Voice keyboard** on Android: switch to it in Telegram, WhatsApp or any app, and it listens at once.

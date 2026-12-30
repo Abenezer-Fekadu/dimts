@@ -70,7 +70,12 @@ export const native = bridge && {
   keyboard: () => call<"off" | "on" | "chosen">("keyboard"),
   keyboardSetup: () => call<void>("keyboardSetup"),
   /** The keyboard listens for the same language and words. */
-  prefs: (p: { words: string; langs: string; lang?: string; pack?: string }) => call<void>("prefs", p),
+  /** All reminders there are: the phone rings at their time, whether the app is open or not. */
+  remind: (o: { list: { id: string; text: string; at: number; repeat: string }[]; labels: Record<string, string> }) => call<void>("remind", o),
+  /** Ids of those marked as done on the notification, once. */
+  remindDone: () => call<string[]>("remindDone"),
+  remindAllow: () => call<boolean>("remindAllow"),
+  prefs: (p: { fixes: string; words: string; langs: string; lang?: string; pack?: string }) => call<void>("prefs", p),
   removePack: (id: string) => call<void>("removePack", { id }),
   async addPack(id: string, b: Blob) {
     const PART = 1 << 19;

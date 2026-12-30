@@ -20,7 +20,7 @@ export function makeNote(o: { title: string; when: string; segs: Segment[]; keys
   return out.join("\n\n");
 }
 
-const core = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+export const core = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 /** The one word that a correction changed, if it was just one: it may be wrong elsewhere too. */
 export function oneFix(before: string, after: string): [string, string] | null {
   const a = before.split(/\s+/), b = after.trim().split(/\s+/);

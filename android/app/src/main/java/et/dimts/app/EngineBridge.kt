@@ -23,7 +23,8 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
     @JavascriptInterface
     fun call(id: Int, method: String, arg: String, data: String) {
         if (method == "update") { Thread { update(id) }.start(); return } // may take minutes: not in the way of the engine
-        work.execute {
+        // the person may think about the question for a while: not in the way either
+        (if (method == "remindAllow") java.util.concurrent.Executor { Thread(it).start() } else work).execute {
             val (ok, r) = try { true to run(method, if (arg.startsWith("{")) JSONObject(arg) else JSONObject(), data) }
             catch (e: Throwable) { false to (e.message ?: e.toString()) }
             ui.post { web.evaluateJavascript("dimtsReply($id,$ok,${JSONObject.quote(r)})", null) }
@@ -76,7 +77,7 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
             "fileEnd" -> { val w = if (file != 0L) Engine.fileFinish(file) else "[]"; endFile(); return w }
             "fileCancel" -> endFile()
             // the keyboard uses the same words and language
-            "prefs" -> a.getSharedPreferences("keyboard", 0).edit().putString("words", o.optString("words")).apply { if (o.has("lang")) putString("lang", o.getString("lang")).putString("pack", o.getString("pack")) }.putString("langs", o.optString("langs")).apply()
+            "prefs" -> a.getSharedPreferences("keyboard", 0).edit().putString("words", o.optString("words")).putString("fixes", o.optString("fixes")).apply { if (o.has("lang")) putString("lang", o.getString("lang")).putString("pack", o.getString("pack")) }.putString("langs", o.optString("langs")).apply()
             "shareText" -> ui.post { a.shareText(o.getString("text")) }
             "shareFile" -> {
                 val u = OutProvider.add(a, o.getString("name"), o.getBoolean("first"), Base64.decode(data, Base64.NO_WRAP))
@@ -86,6 +87,9 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
                 val u = OutProvider.put(a, "dimts-${o.getString("id")}.dmt", Packs.open(a, o.getString("id")))
                 ui.post { a.shareFile(u, "application/octet-stream") }
             }
+            "remind" -> Reminders.put(a, o.getJSONArray("list"), o.getJSONObject("labels"))
+            "remindDone" -> return Reminders.takeDone(a)
+            "remindAllow" -> return a.allowNotes().toString()
             "keyboard" -> return a.keyboardState()
             "keyboardSetup" -> ui.post { a.keyboardSetup() }
             else -> error("unknown: $method")

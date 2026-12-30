@@ -185,6 +185,7 @@ class VoiceKeyboard : InputMethodService() {
         val before = currentInputConnection?.getTextBeforeCursor(1, 0)
         t.space = !before.isNullOrEmpty() && !before.last().isWhitespace()
         show(true, R.string.loading)
+        fixes = try { JSONObject(prefs.getString("fixes", "{}").orEmpty().ifEmpty { "{}" }) } catch (_: org.json.JSONException) { JSONObject() }
         val lang = prefs.getString("lang", null) ?: "am"
         val words = prefs.getString("words", "").orEmpty().replace('\n', ' ').trim()
         Thread({ listen(t, pack, lang, words) }, "voice").start()
@@ -225,13 +226,20 @@ class VoiceKeyboard : InputMethodService() {
         }
     }
 
+    /** Words the person corrected in the app before are written right here too. */
+    private var fixes = JSONObject()
+    private fun right(s: String): String {
+        val a = s.indexOfFirst { it.isLetterOrDigit() }
+        val b = s.indexOfLast { it.isLetterOrDigit() }
+        return if (a < 0) s else fixes.optString(s.substring(a, b + 1)).ifEmpty { return s }.let { s.substring(0, a) + it + s.substring(b + 1) }
+    }
     private fun join(w: JSONArray): String = buildString {
         for (i in 0 until w.length()) {
             val o = w.getJSONObject(i)
             val s = o.getString("text")
             if (s.isBlank()) continue
             if (isNotEmpty() && !o.optBoolean("join")) append(' ')
-            append(s)
+            append(right(s))
         }
     }
 

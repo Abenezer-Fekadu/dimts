@@ -2,17 +2,20 @@ import { useEffect, useState } from "preact/hooks";
 import { native } from "./engine/native";
 import { CATALOG, packOf } from "./store/catalog";
 
+import { apply, learn, type Fix } from "./text/learn";
+import type { Word } from "./engine/types";
+
 export interface Prefs {
   ui: "en" | "am" | "om" | "ti"; /** Translated into lately. */ into: string[]; lang: string; words: string; power: "auto" | "on" | "off";
   theme: "auto" | "light" | "dark"; text: number; capSize: number; capColor: "night" | "sun" | "paper";
-  autoUpdate: boolean; rate: number;
+  autoUpdate: boolean; rate: number; /** Heard one way, meant another: learned from corrections. */ fixes: Fix[]; /** Ethiopian calendar and hours. Not chosen: with the Amharic and Tigrinya app. */ et?: boolean;
 }
 export interface Job { sec: number; dur: number; /** Listening again, to the singing. */ song?: boolean }
 export interface Question { text: string; more?: string; yes: string; danger?: boolean; /** In place of "Cancel". */ no?: string; /** A third way, that throws something away. */ other?: string }
 
 const KEY = "dimts-prefs";
 const defaults: Prefs = {
-  ui: "en", into: ["en", "am"], lang: "en", words: "", power: "auto", theme: "auto", text: 1, capSize: 40, capColor: "night", autoUpdate: true, rate: 1,
+  ui: "en", into: ["en", "am"], lang: "en", words: "", power: "auto", theme: "auto", text: 1, capSize: 40, capColor: "night", autoUpdate: true, rate: 1, fixes: [],
 };
 let saved: Partial<Prefs> = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* start fresh */ }
@@ -30,6 +33,7 @@ export const state = {
   net: typeof navigator === "undefined" || navigator.onLine !== false,
   /** Grows whenever the library changes. */
   library: 0,
+  /** Corrections just made, to be remembered or not. */ learn: [] as Fix[],
   update: null as import("./update").Update | null,
 };
 const listeners = new Set<() => void>();
@@ -60,6 +64,15 @@ export function look() {
   d.lang = ui;
 }
 
+export const ethiopian = () => state.prefs.et ?? (state.prefs.ui === "am" || state.prefs.ui === "ti");
+/** Words as they were heard, with what was learned from corrections. */
+export const learned = (w: Word[]) => apply(w, state.prefs.fixes);
+/** Offers to remember corrections that are new. */
+export const offer = (f: Fix[]) => { const l = f.filter(([a, b]) => !state.prefs.fixes.some((x) => x[0] === a && x[1] === b)).slice(0, 3); if (l.length) set({ learn: l }); };
+export function remember(f: Fix) {
+  const words = state.prefs.words.split("\n").map((s) => s.trim()).filter((s) => s && s !== f[0] && s !== f[1]);
+  setPrefs({ fixes: learn(state.prefs.fixes, f), words: [f[1], ...words].join("\n") });
+}
 export const myWords = () => state.prefs.words.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 32);
 export function lowPower(): boolean {
   if (state.prefs.power !== "auto") return state.prefs.power === "on";
@@ -78,7 +91,7 @@ export function setPacks(packs: string[]) {
 }
 function tellKeyboard(lang: boolean) {
   if (!native || !state.packs) return;
-  native.prefs({ words: myWords().join("\n"), langs: JSON.stringify(spoken()), ...(lang ? { lang: state.prefs.lang, pack: packOf(state.prefs.lang)?.id ?? "am" } : {}) });
+  native.prefs({ fixes: JSON.stringify(Object.fromEntries(state.prefs.fixes)), words: myWords().join("\n"), langs: JSON.stringify(spoken()), ...(lang ? { lang: state.prefs.lang, pack: packOf(state.prefs.lang)?.id ?? "am" } : {}) });
 }
 /** Nothing is going on that a restart of the app would disturb. */
 export const idle = () => !state.listening && !Object.keys(state.jobs).length && !document.activeElement?.matches("input,textarea,[contenteditable]");

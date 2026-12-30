@@ -15,6 +15,8 @@ function foldChar(c: string): string {
   return String.fromCodePoint(k);
 }
 
+/** Letters that sound the same become one; everything else stays. */
+export const foldLetters = (s: string) => [...s].map(foldChar).join("");
 /** Folded letters, lower case, punctuation as spaces (Ethiopic ፡ ። ፣ ፤ ፥ ፦ ፧ ፨ included). Keeps the length. */
 export function fold(s: string): string {
   return [...s].map((c) => (/[\p{L}\p{N}\p{M}]/u.test(c) ? foldChar(c).toLowerCase() : " ")).join("");
@@ -94,6 +96,8 @@ const STOP = new Set(tokens(
   "ማለት በጣም አሁን ከዚያ እዚህ እዚያ ምን ማን የት መቼ እንዴት ለምን አዎ አይደለም ሌላ አንድ በኋላ በፊት እስከ ሲሆን ሆኖ ሆነ ይሆናል the a an and or of to in is are was it that this for on with as i you we",
 ));
 
+/** Words so common that they say nothing by themselves. */
+export const common = (w: string) => STOP.has(tokens(w)[0] ?? "");
 /** The sentences that say most, in their original order: chosen, not written, so nothing is made up. */
 export function keySentences(sentences: string[], max = 5): number[] {
   const words = sentences.map((s) => tokens(s).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, 4)));

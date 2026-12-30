@@ -105,6 +105,9 @@ export function Editor({ value, onChange, hint, label, busy, api, children }: {
     if (/\n/.test(s.trim())) document.execCommand("insertHTML", false, toHtml(s)); else document.execCommand("insertText", false, s);
   };
   const press = (e: MouseEvent) => {
+    // the time of a reminder is one piece: writing goes on after it
+    const bell = (e.target as Element).closest?.("time");
+    if (bell) { const r = document.createRange(), s = getSelection()!; r.setStartAfter(bell); r.collapse(true); s.removeAllRanges(); s.addRange(r); return; }
     const li = (e.target as Element).closest?.(".tasks > li");
     if (li && !busy && e.clientX - li.getBoundingClientRect().left < 34) { e.preventDefault(); li.classList.toggle("done"); touched(); }
   };
