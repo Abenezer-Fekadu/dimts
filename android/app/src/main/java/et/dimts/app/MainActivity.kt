@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.View
@@ -17,6 +18,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -44,6 +46,7 @@ class MainActivity : Activity() {
         const val PICK = 2
         const val NOTE = 3
         const val OWNER = 4
+        const val PLACE = 5
         @Suppress("DEPRECATION")
         const val UNDER_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
@@ -180,6 +183,13 @@ class MainActivity : Activity() {
             if (hasMic()) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
             else { asking = r; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC) }
         }
+        override fun onGeolocationPermissionsShowPrompt(origin: String, done: GeolocationPermissions.Callback) {
+            if (Uri.parse(origin).host != HOST) { done.invoke(origin, false, false); return }
+            if (hasPlace()) { done.invoke(origin, true, false); return }
+            placing?.invoke(false)
+            placing = { done.invoke(origin, it, false) }
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), PLACE)
+        }
         override fun onShowFileChooser(v: WebView, done: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
             picking?.onReceiveValue(null)
             picking = done
@@ -187,13 +197,28 @@ class MainActivity : Activity() {
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
             val types = p.acceptTypes.filter { '/' in it }
             if (types.isNotEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, (types + "application/ogg").toTypedArray())
-            return try { startActivityForResult(i, PICK); true } catch (_: ActivityNotFoundException) { picking = null; false }
+            // a photo: the camera stands next to the pictures already on the phone
+            val image = types.isNotEmpty() && types.all { it.startsWith("image/") }
+            snap = if (image) OutProvider.photo(this@MainActivity) else null
+            val go = snap?.let { u ->
+                val cam = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                cam.clipData = android.content.ClipData.newRawUri("", u)
+                i.setType("image/*").removeExtra(Intent.EXTRA_MIME_TYPES)
+                Intent.createChooser(i, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cam))
+            } ?: i
+            return try { startActivityForResult(go, PICK); true } catch (_: ActivityNotFoundException) { picking = null; false }
         }
     }
+    /** The photo the camera was asked for. */
+    private var snap: Uri? = null
+    private var placing: ((Boolean) -> Unit)? = null
+    private fun hasPlace() = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     private fun hasMic() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     override fun onRequestPermissionsResult(code: Int, p: Array<String>, r: IntArray) {
         if (code == NOTE) { answered.release(); return }
+        if (code == PLACE) { placing?.invoke(hasPlace()); placing = null; return }
         asking?.let { if (hasMic()) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
         asking = null
     }
@@ -201,6 +226,9 @@ class MainActivity : Activity() {
     override fun onActivityResult(code: Int, result: Int, d: Intent?) {
         if (code == OWNER) { mine = result == RESULT_OK; answered.release(); return }
         if (code != PICK) return
+        val photo = snap?.takeIf { d?.data == null && d?.clipData == null && OutProvider.hasPhoto(this) }
+        snap = null
+        if (photo != null && result == RESULT_OK) { picking?.onReceiveValue(arrayOf(photo)); picking = null; return }
         val many = d?.clipData?.let { c -> Array(c.itemCount) { c.getItemAt(it).uri } }
         picking?.onReceiveValue(if (result == RESULT_OK) many ?: d?.data?.let { arrayOf(it) } else null)
         picking = null

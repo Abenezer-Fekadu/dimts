@@ -11,7 +11,8 @@ import { Answer } from "./forms";
 
 export const letterName = (id: string) => { const x = LETTERS.find((l) => l.id === id)!; return state.prefs.ui === "am" || state.prefs.ui === "ti" ? x.name.am : x.name.en; };
 export const Letters = () => <section><h2>{t("letters")}</h2><p class="meta">{t("lettersSub")}</p>
-  <div class="examples">{LETTERS.map((x) => <a class="btn" key={x.id} data-tone={x.tone} href={"#/letter/" + x.id}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{letterName(x.id)}</strong></span></a>)}</div></section>;
+  <div class="examples">{LETTERS.map((x) => <a class="btn" key={x.id} data-tone={x.tone} href={"#/letter/" + x.id}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{letterName(x.id)}</strong></span></a>)}
+    <a class="btn" data-tone="dictate" href="#/minutes"><span class="disc"><Icon n="people" s={20} /></span><span><strong>{t("minutes")}</strong></span></a></div></section>;
 
 /** Answers by voice, then the whole letter: a page to change, share as a PDF and keep. */
 export function LetterView({ id }: { id: string }) {

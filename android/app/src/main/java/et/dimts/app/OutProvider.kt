@@ -27,6 +27,10 @@ class OutProvider : ContentProvider() {
             f.appendBytes(data)
             return uri(c, f)
         }
+        /** Where the camera puts its photo. */
+        const val PHOTO = "photo.jpg"
+        fun photo(c: Context): Uri { val f = File(File(c.cacheDir, "out").apply { mkdirs() }, PHOTO); f.writeBytes(ByteArray(0)); return uri(c, f) }
+        fun hasPhoto(c: Context) = File(File(c.cacheDir, "out"), PHOTO).length() > 0
         private fun safe(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1f]"), " ").trim('.', ' ').ifEmpty { "dimts" }
         private fun uri(c: Context, f: File): Uri = Uri.Builder().scheme("content").authority(c.packageName + ".out").appendPath(f.name).build()
     }
@@ -35,8 +39,9 @@ class OutProvider : ContentProvider() {
         return File(d, u.lastPathSegment ?: "").also { require(it.canonicalFile.parentFile == d.canonicalFile) }
     }
     override fun onCreate() = true
-    override fun openFile(u: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY)
-    override fun getType(u: Uri) = when (u.lastPathSegment?.substringAfterLast('.')) { "txt" -> "text/plain"; "csv" -> "text/csv"; "srt" -> "application/x-subrip"; "vtt" -> "text/vtt"; "md" -> "text/markdown"; "html" -> "text/html"; "pdf" -> "application/pdf"; "zip" -> "application/zip"
+    override fun openFile(u: Uri, mode: String): ParcelFileDescriptor = 
+        ParcelFileDescriptor.open(file(u), if (u.lastPathSegment == PHOTO) ParcelFileDescriptor.parseMode(mode) else ParcelFileDescriptor.MODE_READ_ONLY)
+    override fun getType(u: Uri) = when (u.lastPathSegment?.substringAfterLast('.')) { "txt" -> "text/plain"; "csv" -> "text/csv"; "srt" -> "application/x-subrip"; "vtt" -> "text/vtt"; "md" -> "text/markdown"; "html" -> "text/html"; "pdf" -> "application/pdf"; "zip" -> "application/zip"; "jpg" -> "image/jpeg"
         "apk" -> "application/vnd.android.package-archive"; else -> "application/octet-stream" }
     override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): MatrixCursor {
         val f = file(u)

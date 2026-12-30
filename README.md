@@ -22,6 +22,9 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Learns** the names and places you correct.
 - **Letters** in Amharic or English from a few spoken answers, and any text as a PDF, made on the device.
 - **Folders**, and **private** texts behind a PIN or fingerprint (hidden, not encrypted).
+- **Study cards** from the key sentences of a lecture, and playback of only the parts you marked.
+- **Meeting minutes**: decisions and tasks found in the recording, for you to check.
+- **Forms with photos and places** that several phones fill in and bring together by file, without a server.
 - **To do** list filled by voice, gathering the tasks of all notes, and the week woven as a tibeb border.
 - **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
 - **Voice keyboard** on Android: switch to it in Telegram, WhatsApp or any app, and it listens at once.

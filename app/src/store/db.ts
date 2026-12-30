@@ -15,6 +15,7 @@ export interface Item {
   /** The page made from it, in Markdown (src/text/markdown.ts). A dictation has only this. */
   note?: string;
   pinned?: boolean;
+  /** Study cards by their sentence (src/text/study.ts). */ known?: Record<string, import("../text/study").Known>;
   folder?: string;
   /** Private: shown only after the PIN (src/lock.ts). */ locked?: boolean;
   /** Heard as music: chosen by the person, or found by itself. */ song?: boolean;

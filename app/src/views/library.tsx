@@ -17,6 +17,8 @@ import { Into, Note, Offline, TranslateButton } from "./translate";
 import { wordsOf } from "../jobs";
 import { shown } from "../lock";
 import { FolderBar, folders, FolderSheet, moveTo } from "./folders";
+import { takeForms } from "./forms";
+import { pieces } from "../text/study";
 import { Locked, setLocked } from "./private";
 import { toPdf } from "../text/pdf";
 import { corrections } from "../text/learn";
@@ -24,6 +26,8 @@ import { levels, wav } from "../audio/adpcm";
 
 export const ACCEPT = "audio/*,video/*,.ogg,.oga,.opus,.m4a,.mp3,.wav,.webm,.mkv,.mov,.mp4,.aac,.flac";
 export async function open(files: File[]) {
+  const forms = files.filter((f) => /\.dimtsform$/i.test(f.name));
+  if (forms.length) { const f = await takeForms(forms); if (f) push("form/" + f); files = files.filter((x) => !forms.includes(x)); }
   let id = "";
   for (const f of files) try { id = await importFile(f); } catch (e) { toast(explain(e)); }
   if (id) { set({ library: state.library + 1 }); push(files.length > 1 ? "library" : "item/" + id); }
@@ -118,14 +122,14 @@ export function Library() {
 
 const BARS = 36;
 /** One slim line: play, the sound woven as a border of diamonds to move along in, the time. */
-function Player({ url, loud, item, audio, now, setNow }: { url: string; loud: number[]; item: Item; audio: { current: HTMLAudioElement | null }; now: number; setNow: (n: number) => void }) {
+function Player({ url, loud, item, audio, now, setNow, tick, free }: { /** While it plays. */ tick: (n: number) => void; /** The person moved to another place. */ free: () => void; url: string; loud: number[]; item: Item; audio: { current: HTMLAudioElement | null }; now: number; setNow: (n: number) => void }) {
   const { prefs } = useApp(), [playing, setPlaying] = useState(false);
-  const seek = (s: number) => { const a = audio.current!; a.currentTime = Math.max(0, Math.min(item.dur, s)); setNow(a.currentTime); };
+  const seek = (s: number) => { free(); const a = audio.current!; a.currentTime = Math.max(0, Math.min(item.dur, s)); setNow(a.currentTime); };
   useEffect(() => { if (audio.current) audio.current.playbackRate = prefs.rate; }, [prefs.rate, url]);
   const RATES = [1, 1.25, 1.5, 2, 0.75], at = Math.max(0, now);
   return (
     <div class="player">
-      <audio ref={audio} src={url} preload="metadata" onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onPlay={(e) => { e.currentTarget.playbackRate = prefs.rate; setPlaying(true); }} onPause={() => setPlaying(false)} />
+      <audio ref={audio} src={url} preload="metadata" onTimeUpdate={(e) => tick(e.currentTarget.currentTime)} onPlay={(e) => { e.currentTarget.playbackRate = prefs.rate; setPlaying(true); }} onPause={() => setPlaying(false)} />
       <button type="button" class="playing" onClick={() => { const a = audio.current!; if (a.paused) a.play().catch(() => {}); else a.pause(); }} aria-label={t(playing ? "pause" : "play")}><Icon n={playing ? "pause" : "play"} s={22} fill={!playing} /></button>
       <button type="button" class="icon skip" onClick={() => seek(at - 10)} aria-label={t("back10")}><Icon n="back10" s={20} /></button>
       <div class="map" role="slider" tabIndex={0} aria-label={t("position")} aria-valuemin={0} aria-valuemax={Math.round(item.dur)} aria-valuenow={Math.round(at)} aria-valuetext={short(at)}
@@ -163,7 +167,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   // in another language it is the same recording with other words
   const tr = to ? kept?.tr?.[to] : undefined, item = useMemo(() => (kept && tr ? { ...kept, words: tr.words, note: tr.note, title: tr.title || kept.title } : kept), [kept, tr]);
   const [url, setUrl] = useState(""), [loud, setLoud] = useState<number[]>([]);
-  const [now, setNow] = useState(-1), [editing, setEditing] = useState(-1), [view, setView] = useState<View>("text");
+  const [now, setNow] = useState(-1), [only, setOnly] = useState(false), [editing, setEditing] = useState(-1), [view, setView] = useState<View>("text");
   const audio = useRef<HTMLAudioElement | null>(null), api = useRef<EditorApi | null>(null), menu = useSheet("menu"), out = useSheet("share"), fresh = useRef(kept);
   fresh.current = kept;
   useEffect(() => { let on = true; get<Item>("items", id).then((i) => { if (on) { if (i) setItem(i); else leave("library"); } }); return () => { on = false; }; }, [id, library]);
@@ -183,7 +187,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   /** Of the words, the notes and the title, those in the language on the screen change. */
   const change = (p: Partial<Item>) => save(tr ? { tr: { ...fresh.current!.tr, [to]: { ...fresh.current!.tr![to], ...p } } } : p);
   const save = (p: Partial<Item>) => { const n = { ...fresh.current!, ...p }; setItem((fresh.current = n)); put("items", n).then(() => set({ library: state.library + 1 })); };
-  const play = (s: number) => { const a = audio.current; if (a) { a.currentTime = Math.max(0, s - 0.15); a.play().catch(() => {}); setNow(a.currentTime); } };
+  const play = (s: number) => { setOnly(false); const a = audio.current; if (a) { a.currentTime = Math.max(0, s - 0.15); a.play().catch(() => {}); setNow(a.currentTime); } };
   const edit = async (k: number, text: string) => {
     setEditing(-1);
     const s = segs[k];
@@ -195,6 +199,16 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     if (fix && more && await ask({ text: t("fixAll", { n: more }), more: `${fix[0]} → ${fix[1]}`, yes: t("fixAllYes") })) change({ words: words.map((w) => ({ ...w, text: swap(w.text, fix) })) });
     offer(corrections(s.text, text));
   };
+  const parted = item.marks?.length ? pieces(item.marks, item.dur) : [];
+  /** Playing only the marked moments: from the end of one to the start of the next. */
+  const tick = (s: number) => {
+    setNow(s);
+    if (!only) return;
+    if (parted.some(([a, z]) => s >= a - 0.5 && s < z)) return;
+    const next = parted.find(([a]) => a > s);
+    if (next && s > parted[0][0]) audio.current!.currentTime = next[0]; else { audio.current!.pause(); setOnly(false); }
+  };
+  const playMarks = () => { const a = audio.current; if (!a) return; if (only) { a.pause(); setOnly(false); return; } setOnly(true); a.currentTime = parted[0][0]; setNow(parted[0][0]); a.play().catch(() => {}); };
   const name = item.title || t(KIND[item.kind]), sound = item.dur > 0, plain = join(item.words);
   const make = () => makeNote({ title: name, when: day(item.created) + (sound ? " · " + short(item.dur) : ""), segs, keys, marks: item.marks, words: { marks: t("marks"), keys: t("keyPoints"), text: t("transcript") } });
   const md = item.note ?? (sound ? make() : plain.replace(/\n+/g, "\n\n"));
@@ -244,8 +258,8 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
         : view === "subs" ? <Subtitles item={item} now={now} play={play} out={file} />
           : <div class="read">
             {(keys.length > 0 || !!item.marks?.length) && <aside>
-              {!!item.marks?.length && <div class="points marks"><h2>{t("marks")}</h2><ul>{item.marks.map((m) => { const k = segs.reduce((b, s, j) => (s.start <= m + 0.5 ? j : b), 0); return segs[k] && <li key={m}><button type="button" onClick={() => { play(segs[k].start); show(k); }}><b>{short(m)}</b>{segs[k].text}</button></li>; })}</ul></div>}
-              {keys.length > 0 && <div class="points"><h2>{t("keyPoints")}</h2><ul>{keys.map((k) => <li key={k}><button type="button" onClick={() => { play(segs[k].start); show(k); }}>{segs[k].text}</button></li>)}</ul><p class="meta">{t("keyNote")}</p></div>}
+              {!!item.marks?.length && <div class="points marks"><h2>{t("marks")}</h2>{url && <button type="button" class="small" aria-pressed={only} onClick={playMarks}><Icon n={only ? "pause" : "play"} s={17} />{t(only ? "marksStop" : "marksPlay")}</button>}<ul>{item.marks.map((m) => { const k = segs.reduce((b, s, j) => (s.start <= m + 0.5 ? j : b), 0); return segs[k] && <li key={m}><button type="button" onClick={() => { play(segs[k].start); show(k); }}><b>{short(m)}</b>{segs[k].text}</button></li>; })}</ul></div>}
+              {keys.length > 0 && <div class="points"><h2>{t("keyPoints")}</h2><ul>{keys.map((k) => <li key={k}><button type="button" onClick={() => { play(segs[k].start); show(k); }}>{segs[k].text}</button></li>)}</ul><p class="meta">{t("keyNote")}</p><a class="btn small" href={"#/study/" + id}><Icon n="cards" s={18} />{t("study")}</a></div>}
             </aside>}
             <div class="text">
               {item.done && !segs.length ? <Empty art="record" title={t("noSpeech")} text={t("noSpeechSub")} /> : url && <p class="meta">{item.song && t("songNote") + " "}{t("tapToHear")}</p>}
@@ -259,10 +273,12 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
                 </div>)}
             </div>
           </div>}
-      {url && <Player url={url} loud={loud} item={item} audio={audio} now={now} setNow={setNow} />}
+      {url && <Player url={url} loud={loud} item={item} audio={audio} now={now} setNow={setNow} tick={tick} free={() => setOnly(false)} />}
 
       <Sheet name="menu" title={name}>
         <Act icon="pin" onClick={() => save({ pinned: !item.pinned })}>{t(item.pinned ? "unpin" : "pin")}</Act>
+        {item.done && !job && plain && <Act icon="cards" sub={t("studySub")} onClick={() => push("study/" + id)}>{t("study")}</Act>}
+        {item.done && !job && sound && plain && <Act icon="people" sub={t("minutesOf")} onClick={() => push("minutes/" + id)}>{t("minutes")}</Act>}
         <Act icon="folder" sub={item.folder} onClick={() => openSheet("folder")}>{t("folderMove")}</Act>
         <Act icon="lock" sub={item.locked ? undefined : t("privateSub")} onClick={() => setLocked([fresh.current!], !item.locked, async (i) => save({ locked: i.locked }))}>{t(item.locked ? "privateUndo" : "privateMake")}</Act>
         {url && !job && spoken().map((l) => <Act key={l.code} icon="swap" sub={t("againSub")} onClick={() => redo(l.code)}>{t("againIn", { n: l.name })}</Act>)}

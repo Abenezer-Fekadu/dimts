@@ -1,5 +1,45 @@
 [
  {
+  "version": "0.5.0",
+  "date": "2026-12-30",
+  "title": {
+   "en": "For students, meetings and field teams",
+   "am": "ለተማሪዎች፣ ለስብሰባዎችና ለመስክ ሠራተኞች",
+   "om": "Barattootaaf, walga'iidhaaf fi garee dirreef",
+   "ti": "ንተማሃሮ፣ ንኣኼባታትን ንጉጅለታት መስክን"
+  },
+  "notes": {
+   "en": [
+    "**Study**: any lecture becomes question cards: a key sentence with a word missing. What you find hard comes back sooner.",
+    "**Play only the marked parts** of a recording.",
+    "**Meeting minutes**: the app looks for decisions and tasks in a recording, in the words that were said, and you check them. Or fill everything in by voice. The tasks go on your To do list.",
+    "**Photo and place** as answers in a form; the place works without internet. With photos, the Excel table and the pictures come in one zip.",
+    "**Work together** on a form: send it to others, get their entries back as a file by Telegram, Bluetooth or memory card, and they come together without doubles."
+   ],
+   "am": [
+    "**ጥናት**፦ ማንኛውም ትምህርት ቃል የጎደላቸው የጥያቄ ካርዶች ይሆናል። የከበደዎት ቶሎ ተመልሶ ይመጣል።",
+    "ከቀረጻ ውስጥ **ምልክት የተደረገባቸውን ብቻ ማጫወት** ይቻላል።",
+    "**ቃለ ጉባኤ**፦ ውሳኔዎችንና ሥራዎችን በተባሉበት ቃል ከቀረጻው ይፈልጋል፤ እርስዎ ያረጋግጣሉ። ወይም ሁሉንም በድምፅ ይሙሉ።",
+    "በቅጾች ውስጥ **ፎቶና ቦታ**፤ ቦታው ያለ ኢንተርኔት ይሠራል።",
+    "**አብሮ መሥራት**፦ ቅጹን ለሌሎች ይላኩ፤ መልሶቻቸውን በTelegram፣ በBluetooth ወይም በሚሞሪ ካርድ ተቀብለው በአንድ ያዋህዱ።"
+   ],
+   "om": [
+    "**Qo'annaa**: barnoonni kamiyyuu kaardii gaaffii ta'a. Kan isinitti ulfaate dafee deebi'a.",
+    "**Kan mallatteeffame qofa taphachiisuu** dandeessu.",
+    "**Qaboo yaa'ii**: murtii fi hojii waraabbii keessaa barbaada; isin mirkaneessitu.",
+    "Unkaa keessatti **suuraa fi bakka**; bakki interneetii malee hojjeta.",
+    "**Waliin hojjechuu**: unkaa ergaa, deebii isaanii Telegram yookaan Bluetooth'n fuudhaatii walitti fidaa."
+   ],
+   "ti": [
+    "**መጽናዕቲ**፦ ዝኾነ ትምህርቲ ካርድታት ሕቶ ይኸውን። ዝኸበደኩም ቀልጢፉ ይምለስ።",
+    "**ምልክት ዝተገብረሉ ጥራይ ምጽዋት** ይከኣል።",
+    "**ቃለ ጉባኤ**፦ ውሳነታትን ዕማማትን ካብቲ ቅዳሕ ይደሊ፤ ንስኹም ተረጋግጹ።",
+    "ኣብ ቅጥዕታት **ስእልን ቦታን**፤ ቦታ ብዘይ ኢንተርኔት ይሰርሕ።",
+    "**ብሓባር ምስራሕ**፦ ነቲ ቅጥዒ ስደዱ፤ መልስታቶም ብTelegram ወይ ብBluetooth ተቐቢልኩም ኣዋህዱ።"
+   ]
+  }
+ },
+ {
   "version": "0.4.0",
   "date": "2026-12-30",
   "title": {
