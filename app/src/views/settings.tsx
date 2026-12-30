@@ -8,6 +8,7 @@ import { ethiopian, set, setPrefs, spoken, state, toast, useApp } from "../state
 import { FileButton, giveFile, Icon, Page, Seg, Switch, Weave } from "../ui";
 import { inline } from "../text/markdown";
 import { check, install, lastCheck, releases, type Release } from "../update";
+import { lock, unlock } from "../lock";
 import { mb, Packs } from "./packs";
 
 const Group = ({ icon, title, sub, children }: { icon: string; title: string; sub?: string; children: ComponentChildren }) => (
@@ -94,6 +95,7 @@ function Data() {
   return <Group icon="box" title={t("backup")} sub={t("backupSub")}>
     <Line title={t("backupSound")} sub={t("backupSoundSub")}><Switch label={t("backupSound")} on={sound} set={setSound} /></Line>
     <div class="row"><button type="button" class="main" disabled={busy} onClick={save}>{t(busy ? "loading" : "backupSave")}</button><FileButton class="btn" onFiles={bring}>{t("backupRestore")}</FileButton></div>
+    {state.prefs.pin && <p class="meta">{t("backupPrivate")}</p>}
     <p class="meta">{t("space", { n, m: mb(size) })}</p>
   </Group>;
 }
@@ -122,6 +124,9 @@ export function Settings() {
       <Group icon="spark" title={t("power")} sub={t("powerSub")}>
         <Seg label={t("power")} value={prefs.power} set={(power) => setPrefs({ power })} of={(["auto", "on", "off"] as const).map((v) => [v, t(v)] as const)} />
       </Group>
+      {prefs.pin && <Group icon="lock" title={t("privates")} sub={t("privateSub")}><div class="row">
+        <button type="button" onClick={async () => { const old = prefs.pin; if (state.open) lock(); if (await unlock()) { setPrefs({ pin: undefined }); set({ open: false }); if (!await unlock()) { setPrefs({ pin: old }); set({ open: true }); } } }}>{t("pinChange")}</button>
+        {state.open && <button type="button" onClick={lock}><Icon n="lock" s={18} />{t("lockNow")}</button>}</div></Group>}
       <Data />
       <Updates />
       <Group icon="check" title={t("about")} sub={t("privacy")}>

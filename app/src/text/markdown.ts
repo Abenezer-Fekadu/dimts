@@ -97,10 +97,12 @@ export function fromDom(root: Node): string {
   return out.join("\n\n");
 }
 
-const bare = (s: string) => s.replace(bell, (_, d: string, r = "") => ` (${say.when(readStamp(d), r)})`).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1$2").replace(/==(\S(?:.*?\S)?)==/g, "$1");
+/** Times of reminders in words. */
+export const bells = (s: string) => s.replace(bell, (_, d: string, r = "") => ` (${say.when(readStamp(d), r)})`);
+const bare = (s: string) => bells(s).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1$2").replace(/==(\S(?:.*?\S)?)==/g, "$1");
 /** For places without formatting (SMS), and with `chat` for WhatsApp and Telegram, where *stars* make bold. */
 export function toText(md: string, chat = false): string {
-  const line = (s: string) => (chat ? s.replace(bell, (_, d: string, r = "") => ` (${say.when(readStamp(d), r)})`).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "\u0001$1\u0001").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1_$2_").replace(/\u0001/g, "*").replace(/==(\S(?:.*?\S)?)==/g, "*$1*") : bare(s));
+  const line = (s: string) => (chat ? bells(s).replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "\u0001$1\u0001").replace(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1_$2_").replace(/\u0001/g, "*").replace(/==(\S(?:.*?\S)?)==/g, "*$1*") : bare(s));
   return parse(md).map((b) => {
     switch (b.t) {
       case "h": return chat ? `*${bare(b.s)}*` : bare(b.s);

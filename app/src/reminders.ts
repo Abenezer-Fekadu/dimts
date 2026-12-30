@@ -8,13 +8,13 @@ import { change } from "./views/home";
 import { tick } from "./text/tasks";
 
 export const keyOf = (k: Task) => k.id + "\n" + k.s;
-let sent = "", last = Date.now(), ring: Task[] = [];
+let sent = "", last = Date.now(), ring: (Task & { text: string })[] = [];
 /** Whoever reminds knows of every open task with a time: the phone itself in the Android app, this page elsewhere. */
 export async function syncReminders() {
-  const list = tasks(await items()).filter((k) => k.at && !k.done);
+  const all = await items(), secret = new Set(all.filter((i) => i.locked).map((i) => i.id)), list = tasks(all).map((k) => ({ ...k, text: secret.has(k.id) ? t("private") : k.s })).filter((k) => k.at && !k.done);
   ring = list;
   if (!native) return;
-  const o = { list: list.map((k) => ({ id: keyOf(k), text: k.s, at: k.at!, repeat: k.repeat ?? "" })), labels: { channel: t("reminder"), done: t("done"), later: t("snooze") } }, s = JSON.stringify(o);
+  const o = { list: list.map((k) => ({ id: keyOf(k), text: k.text, at: k.at!, repeat: k.repeat ?? "" })), labels: { channel: t("reminder"), done: t("done"), later: t("snooze") } }, s = JSON.stringify(o);
   if (s !== sent) { sent = s; await native.remind(o).catch(() => { sent = ""; }); }
 }
 /** What was ticked on the notification itself while the app was closed. */
@@ -35,8 +35,8 @@ function look() {
     // something that repeats rings at each of its times, also when the last was not ticked
     const at = k.repeat && k.at! <= last ? following(k.at!, k.repeat, last) : k.at!;
     if (at <= last || at > now) continue;
-    toast("⏰ " + k.s);
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") navigator.serviceWorker?.getRegistration().then((r) => r?.showNotification(k.s, { body: whenText(at), icon: "icon-192.png", tag: keyOf(k), requireInteraction: true })).catch(() => {});
+    toast("⏰ " + k.text);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") navigator.serviceWorker?.getRegistration().then((r) => r?.showNotification(k.text, { body: whenText(at), icon: "icon-192.png", tag: keyOf(k), requireInteraction: true })).catch(() => {});
     set({ library: state.library + 1 });
   }
   last = now;

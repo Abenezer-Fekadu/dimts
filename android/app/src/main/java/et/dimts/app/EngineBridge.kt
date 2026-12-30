@@ -14,6 +14,7 @@ import org.json.JSONObject
 
 /** What the page calls (app/src/engine/native.ts): DimtsNative.call(id, method, json, base64) -> dimtsReply(id, ok, json). */
 class EngineBridge(private val a: MainActivity, private val web: WebView) {
+    private companion object { val ASKS = setOf("remindAllow", "finger", "owner") }
     private val work = Executors.newSingleThreadExecutor() // everything in order
     private val ui = Handler(Looper.getMainLooper())
     private var model = 0L
@@ -24,7 +25,7 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
     fun call(id: Int, method: String, arg: String, data: String) {
         if (method == "update") { Thread { update(id) }.start(); return } // may take minutes: not in the way of the engine
         // the person may think about the question for a while: not in the way either
-        (if (method == "remindAllow") java.util.concurrent.Executor { Thread(it).start() } else work).execute {
+        (if (method in ASKS) java.util.concurrent.Executor { Thread(it).start() } else work).execute {
             val (ok, r) = try { true to run(method, if (arg.startsWith("{")) JSONObject(arg) else JSONObject(), data) }
             catch (e: Throwable) { false to (e.message ?: e.toString()) }
             ui.post { web.evaluateJavascript("dimtsReply($id,$ok,${JSONObject.quote(r)})", null) }
@@ -90,6 +91,9 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
             "remind" -> Reminders.put(a, o.getJSONArray("list"), o.getJSONObject("labels"))
             "remindDone" -> return Reminders.takeDone(a)
             "remindAllow" -> return a.allowNotes().toString()
+            "canFinger" -> return Owner.canFinger(a).toString()
+            "finger" -> return Owner.finger(a, o.getString("title"), o.getString("no")).toString()
+            "owner" -> return a.owner(o.getString("title")).toString()
             "keyboard" -> return a.keyboardState()
             "keyboardSetup" -> ui.post { a.keyboardSetup() }
             else -> error("unknown: $method")

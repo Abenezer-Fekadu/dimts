@@ -4,6 +4,7 @@ import { wordsOf } from "../jobs";
 import { t, whenText } from "../i18n";
 import { ethiopian, set, state, toast, useApp } from "../state";
 import { native } from "../engine/native";
+import { shown } from "../lock";
 import { allow, syncReminders } from "../reminders";
 import { openSheet, useSheet } from "../nav";
 import { following, ics, parseWhen, stamp, type Repeat } from "../text/when";
@@ -60,7 +61,7 @@ function RemindSheet() {
 export function Todo({ list }: { list: Item[] }) {
   const [text, setText] = useState(""), [just, setJust] = useState<string[]>([]);
   const l = useListen({ onDone: (w) => add(join(w).replace(/\n+/g, " ")) }), busy = l.phase !== "idle";
-  const all = useMemo(() => tasks(list), [list]), key = (k: Task) => k.id + k.s;
+  const all = useMemo(() => tasks(list.filter(shown)), [list, useApp().open]), key = (k: Task) => k.id + k.s;
   // what was ticked a moment ago stays in its place, so a wrong tap can be undone
   // what is due comes first, then what has a time today; the rest as it was written
   const soon = Date.now() + 864e5, rank = (k: Task) => (k.done || !k.at || k.at > soon ? 1e15 : k.at);

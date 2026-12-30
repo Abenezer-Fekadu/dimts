@@ -75,6 +75,9 @@ export const native = bridge && {
   /** Ids of those marked as done on the notification, once. */
   remindDone: () => call<string[]>("remindDone"),
   remindAllow: () => call<boolean>("remindAllow"),
+  canFinger: () => call<boolean>("canFinger"),
+  /** Asks for the fingerprint or face. */ finger: (title: string, no: string) => call<boolean>("finger", { title, no }),
+  /** Asks for whatever opens the phone itself. */ owner: (title: string) => call<boolean>("owner", { title }),
   prefs: (p: { fixes: string; words: string; langs: string; lang?: string; pack?: string }) => call<void>("prefs", p),
   removePack: (id: string) => call<void>("removePack", { id }),
   async addPack(id: string, b: Blob) {

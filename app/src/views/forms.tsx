@@ -8,6 +8,8 @@ import { summary } from "../text/summary";
 import { closest, parseNumber } from "../text/amharic";
 import { join } from "../text/words";
 import { csv } from "../text/csv";
+import { parseWhen } from "../text/when";
+import { Letters } from "./letters";
 
 type Texts = { en: string; am: string; om: string; ti: string };
 const w = (en: string, am: string, om: string, ti: string): Texts => ({ en, am, om, ti });
@@ -58,6 +60,7 @@ export function Forms() {
         <a class="item own" key={x.id} data-tone={o?.tone ?? "forms"} href={"#/form/" + x.id}><span class="disc"><Icon n={o?.icon ?? "form"} s={22} /></span>
           <span class="what"><strong>{x.name}</strong><small>{t("entries", { n })}{last > 0 && " · " + t("lastEntry", { t: day(last, false) })}</small></span>
           <span class="fill"><Icon n="mic" s={17} />{t("fillIn")}</span></a>); })}</div></section>}
+      {list && <Letters />}
       {list && rest.length > 0 && <section><h2>{t("templates")}</h2><p class="meta">{t("templatesSub")}</p>
         <div class="examples">{rest.map((x) => <button type="button" key={x.sub} data-tone={x.tone} onClick={() => { setPeek(x); openSheet("example"); }}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{pick(x.name)}</strong><small>{t("questions", { n: x.fields.length })}</small></span></button>)}</div></section>}
       {peek && <Sheet name="example" title={pick(peek.name)}>
@@ -106,14 +109,15 @@ export function FormEdit({ id }: { id?: string }) {
   );
 }
 
-function Answer({ f: x, k, value, set: give }: { f: Field; k: number; value: string; set: (v: string) => void }) {
+export function Answer({ f: x, k, value, set: give }: { f: Field; k: number; value: string; set: (v: string) => void }) {
   const l = useListen({
     extra: () => (x.type === "choice" ? x.options ?? [] : split(x.hints || "")),
     onDone: (w, _, left) => {
       if (left) return;
       const said = join(w).replace(/\n+/g, " ");
       if (!said) { toast(t("noSpeech")); return; }
-      if (x.type === "number") { const n = parseNumber(said); if (n === null) toast(t("notANumber", { t: said })); else give(String(n)); }
+      if (x.type === "date") { const d = parseWhen(said); if (d) { const n = new Date(d.at); give(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`); } else toast(t("remindNot", { t: said })); }
+      else if (x.type === "number") { const n = parseNumber(said); if (n === null) toast(t("notANumber", { t: said })); else give(String(n)); }
       else if (x.type === "choice") { const c = closest(said, x.options ?? []); if (c) give(c); else toast(t("notAChoice", { t: said })); }
       else give((value ? value + " " : "") + (said.split(" ").length < 6 ? said.replace(/[።.]$/, "") : said));
     },
@@ -126,7 +130,7 @@ function Answer({ f: x, k, value, set: give }: { f: Field; k: number; value: str
         : x.type === "text" ? <textarea id={x.id} rows={2} value={live ? (value ? value + " " : "") + live : value} readOnly={!!live} onInput={(e) => give(e.currentTarget.value)} />
           : x.type === "date" ? <input id={x.id} type="date" value={value} onInput={(e) => give(e.currentTarget.value)} />
             : <input id={x.id} inputMode="decimal" value={value} onInput={(e) => give(e.currentTarget.value)} />}
-      {x.type !== "date" && <MicButton l={l} small />}
+      <MicButton l={l} small />
       {l.phase !== "idle" && <Status l={l} idle="" />}
     </div>
   );

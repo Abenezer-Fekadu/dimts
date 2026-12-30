@@ -10,6 +10,9 @@ import { Captions, Dictate, draft, Record, snip } from "./views/speak";
 import { ACCEPT, ItemView, Library, open, Row, useItems } from "./views/library";
 import { startReminders, syncReminders } from "./reminders";
 import { TASKS, Todo, Week } from "./views/home";
+import { startLock } from "./lock";
+import { PinSheet } from "./views/private";
+import { LetterView } from "./views/letters";
 import { FormEdit, Forms, FormView } from "./views/forms";
 import { KeyboardPage, Notes, Settings, UpdateCard, useKeyboard, WhatsNew } from "./views/settings";
 import { Setup, Tour } from "./views/tour";
@@ -58,7 +61,7 @@ function Home() {
 }
 
 const TABS = [["home", "home", ""], ["library", "list", "library"], ["forms", "form", "forms"], ["settings", "gear", "settings"]] as const;
-const OF: Record<string, string> = { "": "home", item: "library", form: "forms", new: "settings", keyboard: "settings", tour: "settings" };
+const OF: Record<string, string> = { "": "home", item: "library", form: "forms", letter: "forms", new: "settings", keyboard: "settings", tour: "settings" };
 function Nav({ page }: { page: string }) {
   const at = OF[page] ?? page;
   const Tab = ({ k }: { k: number }) => { const [name, icon, to] = TABS[k]; return <button type="button" aria-current={at === name ? "page" : undefined} onClick={() => tab(to)}><span><Icon n={icon} /></span>{t(name)}</button>; };
@@ -122,8 +125,8 @@ function App() {
         <Nav page={page} />
         {page === "dictate" ? <Dictate mode={a} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
           : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
-            : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
-        <LangSheet /><News /><LearnCard />
+            : page === "letter" ? <LetterView key={a} id={a} /> : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
+        <PinSheet /><LangSheet /><News /><LearnCard />
       </div>}
       <Ask />
       <div class={"toast" + (toast ? " up" : "")} role="status">{toast}</div>
@@ -151,6 +154,7 @@ addEventListener("keydown", (ev) => {
 window.dimtsBack = () => phoneBack(() => say(t("pressAgain")));
 startNet();
 startReminders();
+startLock();
 look();
 render(<App />, document.getElementById("app")!);
 startUpdates(ENGINE_FILES);

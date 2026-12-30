@@ -99,7 +99,7 @@ const STOP = new Set(tokens(
 /** Words so common that they say nothing by themselves. */
 export const common = (w: string) => STOP.has(tokens(w)[0] ?? "");
 /** The sentences that say most, in their original order: chosen, not written, so nothing is made up. */
-export function keySentences(sentences: string[], max = 5): number[] {
+export function keySentences(sentences: string[], max = 5, every = 5): number[] {
   const words = sentences.map((s) => tokens(s).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, 4)));
   const df = new Map<string, number>();
   for (const ws of words) for (const w of new Set(ws)) df.set(w, (df.get(w) || 0) + 1);
@@ -108,6 +108,6 @@ export function keySentences(sentences: string[], max = 5): number[] {
     const sum = [...new Set(ws)].reduce((a, w) => a + Math.log(df.get(w)!) + (/\d/.test(w) ? 0.7 : 0), 0);
     return sum / Math.sqrt(ws.length) + (i === 0 ? 0.3 : 0);
   });
-  const n = Math.min(max, Math.max(1, Math.ceil(sentences.length / 5)));
+  const n = Math.min(max, Math.max(1, Math.ceil(sentences.length / every)));
   return score.map((s, i) => [s, i]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, i]) => i).sort((a, b) => a - b);
 }

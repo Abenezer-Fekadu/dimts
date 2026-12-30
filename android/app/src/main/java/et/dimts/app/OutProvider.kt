@@ -36,7 +36,7 @@ class OutProvider : ContentProvider() {
     }
     override fun onCreate() = true
     override fun openFile(u: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY)
-    override fun getType(u: Uri) = when (u.lastPathSegment?.substringAfterLast('.')) { "txt" -> "text/plain"; "csv" -> "text/csv"; "srt" -> "application/x-subrip"; "vtt" -> "text/vtt"; "md" -> "text/markdown"; "html" -> "text/html"
+    override fun getType(u: Uri) = when (u.lastPathSegment?.substringAfterLast('.')) { "txt" -> "text/plain"; "csv" -> "text/csv"; "srt" -> "application/x-subrip"; "vtt" -> "text/vtt"; "md" -> "text/markdown"; "html" -> "text/html"; "pdf" -> "application/pdf"; "zip" -> "application/zip"
         "apk" -> "application/vnd.android.package-archive"; else -> "application/octet-stream" }
     override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): MatrixCursor {
         val f = file(u)

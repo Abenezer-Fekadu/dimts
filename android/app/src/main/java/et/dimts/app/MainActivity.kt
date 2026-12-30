@@ -43,6 +43,7 @@ class MainActivity : Activity() {
         const val MIC = 1
         const val PICK = 2
         const val NOTE = 3
+        const val OWNER = 4
         @Suppress("DEPRECATION")
         const val UNDER_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
@@ -198,6 +199,7 @@ class MainActivity : Activity() {
     }
     @Deprecated("the only way without a library")
     override fun onActivityResult(code: Int, result: Int, d: Intent?) {
+        if (code == OWNER) { mine = result == RESULT_OK; answered.release(); return }
         if (code != PICK) return
         val many = d?.clipData?.let { c -> Array(c.itemCount) { c.getItemAt(it).uri } }
         picking?.onReceiveValue(if (result == RESULT_OK) many ?: d?.data?.let { arrayOf(it) } else null)
@@ -214,6 +216,17 @@ class MainActivity : Activity() {
             answered.tryAcquire(60, java.util.concurrent.TimeUnit.SECONDS)
         }
         return m.areNotificationsEnabled()
+    }
+
+    @Volatile private var mine = false
+    /** Asks for whatever unlocks the phone. False too when it has no lock. */
+    @Suppress("DEPRECATION")
+    fun owner(title: String): Boolean {
+        val i = getSystemService(android.app.KeyguardManager::class.java).createConfirmDeviceCredentialIntent(title, null) ?: return false
+        mine = false
+        answered.drainPermits()
+        runOnUiThread { startActivityForResult(i, OWNER) }
+        return answered.tryAcquire(120, java.util.concurrent.TimeUnit.SECONDS) && mine
     }
 
     fun shareText(s: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null))

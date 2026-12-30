@@ -15,15 +15,17 @@ export interface Item {
   /** The page made from it, in Markdown (src/text/markdown.ts). A dictation has only this. */
   note?: string;
   pinned?: boolean;
+  folder?: string;
+  /** Private: shown only after the PIN (src/lock.ts). */ locked?: boolean;
   /** Heard as music: chosen by the person, or found by itself. */ song?: boolean;
   /** Moments marked while recording, in seconds. */
   marks?: number[];
   /** In other languages, by code (src/translate.ts). */
   tr?: Record<string, import("../translate").Translated>;
 }
-export interface Field { id: string; label: string; type: "text" | "number" | "choice" | "date"; options?: string[]; hints?: string }
+export interface Field { id: string; label: string; type: "text" | "number" | "choice" | "date" | "photo" | "place"; options?: string[]; hints?: string }
 export interface Form { id: string; name: string; /** The ready-made form it began as. */ from?: string; created: number; fields: Field[] }
-export interface Entry { id: string; form: string; created: number; values: Record<string, string> }
+export interface Entry { id: string; form: string; created: number; /** When it was changed last. */ edited?: number; /** Who filled it in, when it came from another phone. */ by?: string; values: Record<string, string> }
 
 type Stores = "items" | "audio" | "forms" | "entries" | "packs" | "packParts";
 

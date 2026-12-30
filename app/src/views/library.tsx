@@ -4,17 +4,21 @@ import { cancelJob, dropAudio, importFile, rewrite } from "../jobs";
 import { Act, ask, copyRich, Empty, FileButton, giveFile, Icon, Page, Seg, shareText, Sheet, textFile, type Tone } from "../ui";
 import { day, explain, group, t } from "../i18n";
 import { offer, set, setPrefs, spoken, state, toast, useApp } from "../state";
-import { back, leave, push, sheet, useSheet } from "../nav";
+import { back, leave, openSheet, push, sheet, useSheet } from "../nav";
 import { langName } from "../store/catalog";
 import { keySentences, matches } from "../text/amharic";
 import { cues, DEFAULTS, short, srt, transcript, vtt, type CueOptions } from "../text/subtitles";
 import { isBreak, join, retime, segments, type Segment } from "../text/words";
-import { toHtml, toPage, toText } from "../text/markdown";
+import { bells, toHtml, toPage, toText } from "../text/markdown";
 import { around, makeNote, oneFix, swap } from "../text/note";
 import { Editor, type EditorApi } from "../editor";
 import { INTO, intoName, mark, translateItem } from "../translate";
 import { Into, Note, Offline, TranslateButton } from "./translate";
 import { wordsOf } from "../jobs";
+import { shown } from "../lock";
+import { FolderBar, folders, FolderSheet, moveTo } from "./folders";
+import { Locked, setLocked } from "./private";
+import { toPdf } from "../text/pdf";
 import { corrections } from "../text/learn";
 import { levels, wav } from "../audio/adpcm";
 
@@ -38,13 +42,14 @@ const pct = (j: { sec: number; dur: number }) => Math.min(99, Math.round((100 * 
 
 export function Row({ i, found, q, picked, pick }: { i: Item; found?: { start: number; text: string }; q?: string; /** While choosing several: is this one of them? */ picked?: boolean; pick?: () => void }) {
   const job = useApp().jobs[i.id];
-  const text = found ? (q ? around(found.text, q) : found.text) : join(i.words.slice(0, 40)).replace(/\s+/g, " ");
+  const secret = !shown(i);
+  const text = secret ? "" : found ? (q ? around(found.text, q) : found.text) : join(i.words.slice(0, 40)).replace(/\s+/g, " ");
   return (
     <a class={"item" + (picked ? " picked" : "")} data-tone={TONE[i.kind]} href={"#/item/" + i.id + (found && i.dur ? "/" + found.start : "")} role={picked === undefined ? undefined : "checkbox"} aria-checked={picked}
       onClick={(e) => { if (picked !== undefined) { e.preventDefault(); pick?.(); } }} onContextMenu={(e) => { if (pick) { e.preventDefault(); if (!picked) pick(); } }}>
-      <span class="disc"><Icon n={picked ? "check" : ICON[i.kind]} s={22} /></span>
+      <span class="disc"><Icon n={picked ? "check" : secret ? "lock" : ICON[i.kind]} s={22} /></span>
       <span class="what">
-        <strong>{i.pinned && <Icon n="pin" s={15} fill />}{i.title || t(KIND[i.kind])}</strong>
+        <strong>{i.pinned && <Icon n="pin" s={15} fill />}{secret ? t("private") : i.title || t(KIND[i.kind])}</strong>
         {text && <span class="snip">{found && i.dur > 0 && <b>{short(found.start)}</b>}{text}</span>}
         <small>{day(i.created)}{i.dur > 0 && " · " + short(i.dur)}{!job && !i.done && " · " + t("unfinished")}</small>
         {job && <span class="bead" style={{ "--part": pct(job) + "%" }}><i /></span>}
@@ -53,16 +58,20 @@ export function Row({ i, found, q, picked, pick }: { i: Item; found?: { start: n
   );
 }
 
-type Show = "all" | Item["kind"] | "pinned";
-let kept: { q: string; show: Show } = { q: "", show: "all" };
+type Show = "all" | Item["kind"] | "pinned" | "private";
+let kept: { q: string; show: Show; folder: string } = { q: "", show: "all", folder: "" };
 export function Library() {
-  const list = useItems(), [q, setQ] = useState(kept.q), [show, setShow] = useState<Show>(kept.show);
-  kept = { q, show };
+  const list = useItems(), [q, setQ] = useState(kept.q), [show, setShow] = useState<Show>(kept.show), [folder, setFolder] = useState(kept.folder), { open: seen } = useApp();
+  kept = { q, show, folder };
+  const names = folders(list ?? []);
   // choosing several to delete: with "Select", or by holding one down. Back ends it
   const picking = useSheet("pick"), [ids, setIds] = useState<string[]>([]);
-  useEffect(() => { if (!picking.open && sheet() !== "ask") setIds([]); }, [picking.open]);
+  useEffect(() => { if (!picking.open && !["ask", "folder", "pin"].includes(sheet() ?? "")) setIds([]); }, [picking.open]);
   const toggle = (id: string) => { if (!picking.open) picking.show(); setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); };
   const choice = (id: string) => ({ pick: () => toggle(id), picked: picking.open ? ids.includes(id) : undefined });
+  const chosen = useRef<Item[]>([]);
+  if (ids.length) chosen.current = (list ?? []).filter((i) => ids.includes(i.id));
+  const hide = async () => { const l = chosen.current; await setLocked(l, !l.every((i) => i.locked), (i) => put("items", i)); if (sheet() === "pick") await back(); };
   const remove = async () => {
     if (!await ask({ text: t("sureMany", { n: ids.length }), more: t("sureManySub"), yes: t("delete"), danger: true })) return;
     for (const id of ids) { cancelJob(id); await removeItem(id); }
@@ -70,15 +79,15 @@ export function Library() {
     set({ library: state.library + 1 });
     toast(t("deletedN", { n: ids.length }));
   };
-  const some = useMemo(() => list?.filter((i) => show === "all" || (show === "pinned" ? i.pinned : i.kind === show)) ?? null, [list, show]);
+  const some = useMemo(() => list?.filter((i) => (!folder || i.folder === folder) && (show === "all" || (show === "pinned" ? i.pinned : show === "private" ? i.locked : i.kind === show))) ?? null, [list, show, folder]);
   const segs = useMemo(() => new Map(list?.map((i) => [i.id, segments(i.words)])), [list]);
   const hits = useMemo((): { i: Item; found?: Segment }[] | null => {
     if (!some || !q.trim()) return null;
-    return some.flatMap((i): { i: Item; found?: Segment }[] => {
+    return some.filter(shown).flatMap((i): { i: Item; found?: Segment }[] => {
       const s = (segs.get(i.id) ?? []).filter((x) => matches(x.text, q)).slice(0, 5);
       return s.length ? s.map((found) => ({ i, found })) : [i.title, toText(i.note ?? ""), ...Object.values(i.tr ?? {}).map((x) => join(x.words) + " " + toText(x.note ?? ""))].some((x) => matches(x, q)) ? [{ i }] : [];
     }).slice(0, 100);
-  }, [some, segs, q]);
+  }, [some, segs, q, seen]);
   const days = useMemo(() => {
     const out: [string, Item[]][] = [], pins = some?.filter((i) => i.pinned) ?? [];
     if (pins.length) out.push([t("pinned"), pins]);
@@ -89,16 +98,20 @@ export function Library() {
     <Page title={t("library")} wide action={<FileButton class="btn main" accept={ACCEPT} onFiles={open}><Icon n="plus" s={20} />{t("import")}</FileButton>}>
       {!!list?.length && <>
         <label class="search"><Icon n="search" s={20} /><input type="search" value={q} placeholder={t("search")} aria-label={t("search")} onInput={(e) => setQ(e.currentTarget.value)} /></label>
-        <div class="bar filter"><Seg label={t("library")} value={show} set={setShow} of={[["all", t("all")], ["recording", t("fRecordings")], ["import", t("fFiles")], ["dictation", t("fNotes")], ["pinned", t("pinned")]]} />{!picking.open && <button type="button" class="small" onClick={picking.show}><Icon n="task" s={18} />{t("select")}</button>}</div>
+        <div class="bar filter"><Seg label={t("library")} value={show} set={setShow} of={[["all", t("all")], ["recording", t("fRecordings")], ["import", t("fFiles")], ["dictation", t("fNotes")], ["pinned", t("pinned")], ...(list.some((i) => i.locked) ? [["private", t("privates")] as const] : [])]} />{!picking.open && <button type="button" class="small" onClick={picking.show}><Icon n="task" s={18} />{t("select")}</button>}</div>
+        {!picking.open && <FolderBar all={names} at={folder} go={setFolder} />}
       </>}
       {hits ? (hits.length ? <div class="list">{hits.map((h) => <Row key={h.i.id + (h.found?.start ?? "")} {...h} q={q} {...choice(h.i.id)} />)}</div> : <Empty art="file" title={t("nothingFound")} text={t("nothingFoundSub")} />)
         : days.length ? days.map(([name, l]) => <section key={name}><h2>{name}</h2><div class="list">{l.map((i) => <Row key={i.id} i={i} {...choice(i.id)} />)}</div></section>)
           : list && (list.length ? <Empty art="file" title={t("nothingHere")} text={t("nothingHereSub")} />
             : <Empty art="record" title={t("emptyTitle")} text={t("emptyLibrary")}><div class="row"><a class="btn main" href="#/record">{t("record")}</a><a class="btn" href="#/dictate">{t("dictate")}</a></div></Empty>)}
       {picking.open && <div class="pickbar" role="toolbar" aria-label={t("select")}>
-        <button type="button" class="icon" onClick={picking.hide} aria-label={t("cancel")}><Icon n="x" /></button><strong>{t("selected", { n: ids.length })}</strong>
+        <button type="button" class="icon" onClick={picking.hide} aria-label={t("cancel")}><Icon n="x" /></button><strong aria-label={t("selected", { n: ids.length })}>{ids.length}</strong>
         <button type="button" class="small" onClick={() => { const l = [...new Set(hits ? hits.map((h) => h.i.id) : (some ?? []).map((i) => i.id))]; setIds(l.every((x) => ids.includes(x)) ? [] : l); }}>{t("all")}</button>
-        <button type="button" class="small main red" disabled={!ids.length} onClick={remove}><Icon n="trash" s={18} />{t("delete")}</button></div>}
+        <button type="button" class="icon" disabled={!ids.length} onClick={() => openSheet("folder")} aria-label={t("folderMove")}><Icon n="folder" /></button>
+        <button type="button" class="icon" disabled={!ids.length} onClick={hide} aria-label={t("privateMake")}><Icon n="lock" /></button>
+        <button type="button" class="icon main red" disabled={!ids.length} onClick={remove} aria-label={t("delete")}><Icon n="trash" /></button></div>}
+      <FolderSheet all={names} pick={async (f) => { await moveTo(chosen.current, f); toast(t("saved")); if (sheet() === "pick") await back(); }} />
     </Page>
   );
 }
@@ -165,6 +178,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   const show = (k: number) => document.getElementById("s" + k)?.scrollIntoView({ block: "center", behavior: "smooth" });
   useEffect(() => { if (at && segs.length) { const k = segs.findIndex((s) => s.start >= +at - 0.01); setNow(+at + 0.01); setTimeout(() => show(k), 60); } }, [at, segs.length > 0]);
   if (!item || !kept) return null;
+  if (!shown(kept)) return <Locked />;
 
   /** Of the words, the notes and the title, those in the language on the screen change. */
   const change = (p: Partial<Item>) => save(tr ? { tr: { ...fresh.current!.tr, [to]: { ...fresh.current!.tr![to], ...p } } } : p);
@@ -249,15 +263,19 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
 
       <Sheet name="menu" title={name}>
         <Act icon="pin" onClick={() => save({ pinned: !item.pinned })}>{t(item.pinned ? "unpin" : "pin")}</Act>
+        <Act icon="folder" sub={item.folder} onClick={() => openSheet("folder")}>{t("folderMove")}</Act>
+        <Act icon="lock" sub={item.locked ? undefined : t("privateSub")} onClick={() => setLocked([fresh.current!], !item.locked, async (i) => save({ locked: i.locked }))}>{t(item.locked ? "privateUndo" : "privateMake")}</Act>
         {url && !job && spoken().map((l) => <Act key={l.code} icon="swap" sub={t("againSub")} onClick={() => redo(l.code)}>{t("againIn", { n: l.name })}</Act>)}
         {url && !job && <Act icon="wave" sub={t(item.song ? "againSub" : "isSongSub")} onClick={() => redo(item.lang, !item.song)}>{t(item.song ? "notSong" : "isSong")}</Act>}
         {tr && <Act icon="x" onClick={drop}>{t("trRemove")}</Act>}
         <Act icon="trash" danger onClick={remove}>{t("delete")}</Act>
       </Sheet>
+      <FolderSheet all={folders(last ?? [])} now={kept.folder} pick={async (f) => { save({ folder: f || undefined }); if (f && !state.prefs.folders.includes(f)) setPrefs({ folders: [...state.prefs.folders, f] }); toast(t("saved")); }} />
       <Sheet name="translate" title={t("translateTo")}><Offline /><Into from={kept.lang} value={to} onPick={async (c) => { await back(); if (kept.tr?.[c]?.of === mark(kept)) setTo(c); else translate(c); }} /><Note /></Sheet>
       <Sheet name="share" title={t("share")}>
         <Act icon="share" sub={t("shareSub")} onClick={() => shareText(page ? toText(md, true) : plain, name)}>{t("shareText")}</Act>
         <Act icon="copy" sub={t("copySub")} onClick={() => (page ? copyRich(toText(md), toHtml(md)) : copyRich(plain, toHtml(plain.replace(/\n+/g, "\n\n"))))}>{t("copy")}</Act>
+        <Act icon="file" sub={t("pdfSub")} onClick={async () => { toast(t("loading")); try { await giveFile(await toPdf(page ? md : `# ${name}\n\n${plain.replace(/\n+/g, "\n\n")}`, name, bells)); } catch (e) { toast(explain(e)); } }}>PDF</Act>
         <h3>{t("asFile")}</h3>
         <Act icon="words" sub=".md" onClick={() => file(".md", md, "text/markdown")}>{t("fileMd")}</Act>
         <Act icon="file" sub=".html" onClick={() => file(".html", toPage(md, name, tr ? to : item.lang), "text/html")}>{t("filePage")}</Act>

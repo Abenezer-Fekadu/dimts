@@ -1,5 +1,43 @@
 [
  {
+  "version": "0.4.0",
+  "date": "2026-12-30",
+  "title": {
+   "en": "Letters, folders and private texts",
+   "am": "ደብዳቤዎች፣ አቃፊዎችና የግል ጽሑፎች",
+   "om": "Xalayaa, galmeewwanii fi barreeffama dhuunfaa",
+   "ti": "ደብዳበታት፣ ፎልደራትን ናይ ውልቂ ጽሑፋትን"
+  },
+  "notes": {
+   "en": [
+    "**Letters**: under Forms, answer a few questions by voice and get a whole job application, leave request, complaint, support letter request or invitation, in Amharic or English, with the Ethiopian date.",
+    "**PDF**: share any text as a PDF, made on the phone without internet.",
+    "**Folders**: group texts by course, client or church. Select several to move them together.",
+    "**Private texts** open only with a PIN, or your fingerprint in the Android app. This hides them from anyone who picks up the phone; it does not encrypt them.",
+    "Dates in forms can be spoken too: “tomorrow”, “ጥር 11”."
+   ],
+   "am": [
+    "**ደብዳቤዎች**፦ በ“ቅጾች” ሥር ጥያቄዎቹን በድምፅ ይመልሱ፤ የሥራ ማመልከቻ፣ የፈቃድ ጥያቄ፣ አቤቱታ፣ የድጋፍ ደብዳቤ ጥያቄ ወይም ጥሪ በአማርኛ ወይም በእንግሊዝኛ ይጻፍልዎታል።",
+    "**PDF**፦ ማንኛውንም ጽሑፍ ያለ ኢንተርኔት በPDF ያጋሩ።",
+    "**አቃፊዎች**፦ ጽሑፎችን በትምህርት፣ በደንበኛ ወይም በቤተ ክርስቲያን ይለዩ።",
+    "**የግል ጽሑፎች** በPIN ወይም በAndroid በጣት አሻራ ብቻ ይከፈታሉ። ስልኩን ከሚያነሳ ሰው ይደብቃቸዋል እንጂ አይመሰጥራቸውም።",
+    "በቅጾች ውስጥ ቀንን በድምፅ መናገር ይቻላል።"
+   ],
+   "om": [
+    "**Xalayaa**: gaaffii muraasa sagaleen deebisaa; xalayaan guutuun Afaan Amaaraa yookaan Ingiliffaan ni barreeffama.",
+    "**PDF**: barreeffama kamiyyuu interneetii malee PDFn qoodaa.",
+    "**Galmeewwan**: barreeffamoota gareen qoodaa.",
+    "**Barreeffamni dhuunfaa** PIN yookaan ashaaraa qubaatiin (Android) qofa banama. Ni dhoksa malee hin iccitessu."
+   ],
+   "ti": [
+    "**ደብዳበታት**፦ ንሒደት ሕቶታት ብድምጺ መልሱ፤ ምሉእ ደብዳበ ብኣምሓርኛ ወይ ብእንግሊዝኛ ይጽሓፈልኩም።",
+    "**PDF**፦ ዝኾነ ጽሑፍ ብዘይ ኢንተርኔት ብPDF ኣካፍሉ።",
+    "**ፎልደራት**፦ ጽሑፋት ብጉጅለ ፍለዩ።",
+    "**ናይ ውልቂ ጽሑፋት** ብPIN ወይ ብኣሰር ኣጻብዕ (Android) ጥራይ ይኽፈቱ። ይሓብኦም እምበር ኣይምስጥሮምን።"
+   ]
+  }
+ },
+ {
   "version": "0.3.0",
   "date": "2026-12-30",
   "title": {

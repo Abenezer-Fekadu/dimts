@@ -8,14 +8,14 @@ import type { Word } from "./engine/types";
 export interface Prefs {
   ui: "en" | "am" | "om" | "ti"; /** Translated into lately. */ into: string[]; lang: string; words: string; power: "auto" | "on" | "off";
   theme: "auto" | "light" | "dark"; text: number; capSize: number; capColor: "night" | "sun" | "paper";
-  autoUpdate: boolean; rate: number; /** Heard one way, meant another: learned from corrections. */ fixes: Fix[]; /** Ethiopian calendar and hours. Not chosen: with the Amharic and Tigrinya app. */ et?: boolean;
+  autoUpdate: boolean; rate: number; /** Heard one way, meant another: learned from corrections. */ fixes: Fix[]; /** Ethiopian calendar and hours. Not chosen: with the Amharic and Tigrinya app. */ et?: boolean; folders: string[]; /** Salt and hash of the PIN for private texts. */ pin?: string; /** For letters: who writes them. */ me: import("./text/letters").Me;
 }
 export interface Job { sec: number; dur: number; /** Listening again, to the singing. */ song?: boolean }
 export interface Question { text: string; more?: string; yes: string; danger?: boolean; /** In place of "Cancel". */ no?: string; /** A third way, that throws something away. */ other?: string }
 
 const KEY = "dimts-prefs";
 const defaults: Prefs = {
-  ui: "en", into: ["en", "am"], lang: "en", words: "", power: "auto", theme: "auto", text: 1, capSize: 40, capColor: "night", autoUpdate: true, rate: 1, fixes: [],
+  ui: "en", into: ["en", "am"], lang: "en", words: "", power: "auto", theme: "auto", text: 1, capSize: 40, capColor: "night", autoUpdate: true, rate: 1, fixes: [], folders: [], me: {},
 };
 let saved: Partial<Prefs> = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* start fresh */ }
@@ -33,6 +33,7 @@ export const state = {
   net: typeof navigator === "undefined" || navigator.onLine !== false,
   /** Grows whenever the library changes. */
   library: 0,
+  /** The PIN was given: private texts are shown. */ open: false,
   /** Corrections just made, to be remembered or not. */ learn: [] as Fix[],
   update: null as import("./update").Update | null,
 };
