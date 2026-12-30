@@ -38,6 +38,8 @@ running on the user's own device: no server, no account, no cost per minute.
 | <img src="docs/images/captions.png" width="240" alt="Live captions in large Amharic letters on black"> | <img src="docs/images/forms.png" width="240" alt="Your own forms on top, ready-made forms to start from below"> | <img src="docs/images/results.png" width="240" alt="Results of a form: counts for each choice, average and total of numbers, and the entries"> |
 | **To do and your week** | **Voice keyboard, set up in three steps** | **Dark** |
 | <img src="docs/images/todo.png" width="240" alt="To-do list, recent texts and the week as a woven border"> | <img src="docs/images/keyboard.png" width="240" alt="The three steps to turn on the voice keyboard"> | <img src="docs/images/dark.png" width="240" alt="Home page in dark colours"> |
+| **Reminders** | **Letters** | **Study cards** |
+| <img src="docs/images/remind.png" width="240" alt="Setting a reminder: tomorrow at 9:00, also shown as 3:00 in the morning on the Ethiopian clock"> | <img src="docs/images/letter.png" width="240" alt="A job application in Amharic written from a few answers, with the Ethiopian date"> | <img src="docs/images/study.png" width="240" alt="A study card: a sentence from a lecture with the missing word shown"> |
 
 <sub>Real screens. The speech in the recording and captions is from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0), written by the app itself.</sub>
 
