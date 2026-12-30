@@ -73,7 +73,7 @@ Download, resume, switching and passing the pack on as a file follow from the li
 
 1. Raise `version` in `app/package.json` and add an entry on top of `app/public/releases.json`.
 2. On GitHub: Actions, **Release**, Run workflow. It builds, signs and publishes both APKs (`.github/workflows/release.yml`).
-   Once, before the first time, add the repository secrets `KEYSTORE_BASE64` (the key file as base64) and `KEYSTORE_PASSWORD`.
+   Once, before the first time, add the repository secrets `DIMTS_KEYSTORE_BASE64` (the key file as base64) and `DIMTS_KEYSTORE_PASSWORD`.
 
 The web app notices a new version by itself and starts it when nobody is in the middle of something. The Android app shows
 the notes and offers the 1.3 MB APK; downloaded languages stay.
