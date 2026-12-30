@@ -51,12 +51,12 @@ print('params',sum(p.numel() for p in net.parameters())); B=192
 opt=torch.optim.AdamW([{'params':net.parameters(),'weight_decay':.02},{'params':[cls],'weight_decay':0.,'k':4.}],lr=1e-3); T=time.time(); step=0; avg=None; q=None
 import copy; ema=copy.deepcopy(net)
 if os.path.exists(out+'.all'):
-    c=torch.load(out+'.all',weights_only=True); net.load_state_dict(c['net']); ema.load_state_dict(c['ema']); opt.load_state_dict(c['opt']); cls.data.copy_(c['cls']); step=c['step']; print('goes on at',step,flush=True)
+    torch.serialization.add_safe_globals([np._core.multiarray.scalar,np.dtype,np.dtypes.Float64DType]); c=torch.load(out+'.all',weights_only=True); net.load_state_dict(c['net']); ema.load_state_dict(c['ema']); opt.load_state_dict(c['opt']); cls.data.copy_(c['cls']); step=c['step']; print('goes on at',step,flush=True)
 while True:
     p=step/TOTAL
     if p>=1: break
     lr=min(1,(step+1)/300)*(.02+.98*.5*(1+np.cos(np.pi*p)))*(2e-3 if not init else 1e-3)
-    for g in opt.param_groups: g['lr']=lr*g.get('k',1.)
+    for g in opt.param_groups: g['lr']=float(lr*g.get('k',1.))
     x,y=Q.get(); x=torch.from_numpy(x).float(); y=torch.from_numpy(y)
     z=F.normalize(net(x)); H=B//2; pair=F.cross_entropy(z[:H]@z[H:].T*15,torch.arange(H)); hit=((z[:H]@z[H:].T).argmax(1)==torch.arange(H)).float().mean().item(); c=z@F.normalize(cls).T; mar=.2*min(1,p*5 if not init else 1); t=c.gather(1,y[:,None]).clamp(-.999,.999); u=torch.cos(torch.acos(t)+mar); c2=c.scatter(1,y[:,None],u)*(18+12*min(1,2*p))
     loss=F.cross_entropy(c2,y)+pair*(1.5-p); opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(),5.); opt.step(); step+=1

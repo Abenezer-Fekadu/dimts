@@ -1,0 +1,8 @@
+// node score.mjs out.json group.mjs   (group.mjs: npx esbuild app/src/voices/group.ts --bundle --format=esm)
+// Scores the app's own grouping: the part of the talking that is given to the right person.
+import fs from 'node:fs'; const {people}=await import(new URL(process.argv[3],`file://${process.cwd()}/`).href); const J=JSON.parse(fs.readFileSync(process.argv[2])); for(const j of J) j.e=j.e.map(v=>Float32Array.from(v));
+function right(v,ref){ const m={}; let n=0,k=0; ref.forEach((q,t)=>{ if(!q.length)return; n++; const s=t/100; while(k+1<v.length&&Math.abs((v[k+1].from+v[k+1].to)/2-s)<=Math.abs((v[k].from+v[k].to)/2-s))k++; for(const r of q){(m[v[k].who]??={})[r]=(m[v[k].who][r]??0)+1;} });
+  const hs=Object.keys(m), best=(i,used)=>{ if(i===hs.length) return 0; let b=best(i+1,used); for(const [r,c] of Object.entries(m[hs[i]])) if(!used.has(r)){ b=Math.max(b,c+best(i+1,new Set([...used,r]))); } return b; }; return hs.length>12?NaN:best(0,new Set())/n; }
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length, line=(tag,f)=>{ let s=tag; for(const kind of ['arabic','amharic','one','meeting']){ const L=J.filter(j=>j.kind===kind),r=L.map(j=>{const v=f(j);return [right(v,j.ref),new Set(v.map(x=>x.who)).size===j.k]}); s+=`  ${kind} ${mean(r.map(x=>x[0])).toFixed(3)} (number ${mean(r.map(x=>+x[1])).toFixed(2)})`;} console.log(s); };
+for(const t of [.15,.2,.25,.3,.35,.4,.45,.5,.55]) line('alike '+t.toFixed(2),j=>people(j.at,j.e,0,t)); line('number given',j=>people(j.at,j.e,j.k)); line('one person ',j=>j.at.map(([from,to])=>({from,to,who:0})));
+for(const j of J.filter(j=>j.kind==='meeting')) process.stdout.write(`${j.name}:${j.k}:${right(people(j.at,j.e,j.k),j.ref).toFixed(2)} `); console.log();
