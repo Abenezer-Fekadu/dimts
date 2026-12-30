@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ድምፅ Dimts</string>
-    <string name="keyboard_name">ድምፅ (voice)</string>
+    <string name="keyboard_name">Dimts ድምፅ (voice)</string>
     <string name="tap">Tap and talk</string>
     <string name="listening">Listening…</string>
     <string name="loading">Getting ready…</string>

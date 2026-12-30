@@ -3,14 +3,14 @@ import { useEffect, useState } from "preact/hooks";
 import { explain, t, type Key } from "./i18n";
 import { look, setPacks, state, toast as say, useApp } from "./state";
 import { native } from "./engine/native";
-import { openSheet, phoneBack, push, sheet, startNav, tab, useRoute } from "./nav";
+import { here, openSheet, phoneBack, push, sheet, startNav, tab, useRoute } from "./nav";
 import { installed } from "./store/packs";
 import { Ask, FileButton, Icon, LangButton, LangSheet, Sheet, Weave, type Tone } from "./ui";
 import { Captions, Dictate, Record } from "./views/speak";
 import { ACCEPT, ItemView, Library, open, Row, useItems } from "./views/library";
 import { TASKS, Todo, Week } from "./views/home";
 import { FormEdit, Forms, FormView } from "./views/forms";
-import { Notes, Settings, UpdateCard, WhatsNew } from "./views/settings";
+import { KeyboardPage, Notes, Settings, UpdateCard, useKeyboard, WhatsNew } from "./views/settings";
 import { Setup, Tour } from "./views/tour";
 import { takeShared } from "./jobs";
 import { ENGINE_FILES } from "./engine/files";
@@ -25,6 +25,9 @@ const Art = {
   forms: <svg viewBox="0 0 120 90"><path d="M44 6h66v90H44z" opacity=".3" /><path d="M54 22l5 5 9-10 4 4-13 14-9-9zM54 48l5 5 9-10 4 4-13 14-9-9zM80 22h22v7H80zM80 48h22v7H80zM54 72h48v7H54z" /></svg>,
 };
 const Card = ({ n, to }: { n: "record" | "captions" | "forms"; to: string }) => <a class="card" data-tone={n} href={"#/" + to}>{Art[n]}<strong>{t(n)}</strong><small>{t((n + "Sub") as Key)}</small></a>;
+
+/** Android, until the voice keyboard is allowed. */
+const KeyboardCard = () => useKeyboard() === "off" ? <a class="anyapp" href="#/keyboard"><span class="disc"><Icon n="keyboard" s={22} /></span><span><strong>{t("keyboardHome")}</strong><small>{t("keyboardHomeSub")}</small></span><Icon n="next" s={20} /></a> : null;
 
 function Home() {
   const list = useItems(), recent = list?.filter((i) => i.id !== TASKS).slice(0, 3), h = new Date().getHours();
@@ -43,6 +46,7 @@ function Home() {
           <Card n="captions" to="captions" />
           <Card n="forms" to="forms" />
         </div>
+        <KeyboardCard />
         {list && <Todo list={list} />}
         {!!recent?.length && <section><div class="bar"><h2>{t("recent")}</h2><a href="#/library">{t("all")}<Icon n="next" s={18} /></a></div><div class="list">{recent.map((i) => <Row key={i.id} i={i} />)}</div></section>}
         {list && <Week list={list} />}
@@ -52,7 +56,7 @@ function Home() {
 }
 
 const TABS = [["home", "home", ""], ["library", "list", "library"], ["forms", "form", "forms"], ["settings", "gear", "settings"]] as const;
-const OF: Record<string, string> = { "": "home", item: "library", form: "forms", new: "settings", tour: "settings" };
+const OF: Record<string, string> = { "": "home", item: "library", form: "forms", new: "settings", keyboard: "settings", tour: "settings" };
 function Nav({ page }: { page: string }) {
   const at = OF[page] ?? page;
   const Tab = ({ k }: { k: number }) => { const [name, icon, to] = TABS[k]; return <button type="button" aria-current={at === name ? "page" : undefined} onClick={() => tab(to)}><span><Icon n={icon} /></span>{t(name)}</button>; };
@@ -105,7 +109,7 @@ function App() {
         <Nav page={page} />
         {page === "dictate" ? <Dictate go={a === "go"} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
           : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
-            : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "tour" ? <Tour /> : <Home />}
+            : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
         <LangSheet /><News />
       </div>}
       <Ask />
@@ -114,6 +118,23 @@ function App() {
   );
 }
 startNav();
+/** With a real keyboard. F2 works while writing too; the others only outside of text. */
+addEventListener("keydown", (ev) => {
+  const e = ev as KeyboardEvent;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !state.packs?.length) return;
+  const at = e.target as HTMLElement, writing = at.matches?.("input,textarea,select,[contenteditable]"), page = here().split("/")[0];
+  const did = () => e.preventDefault();
+  if (e.key === "Escape") {
+    if (sheet()) { did(); phoneBack(() => {}); } else if (writing) at.blur(); else if (here() && !state.listening && !document.fullscreenElement) { did(); phoneBack(() => {}); }
+  } else if (sheet()) return;
+  else if (e.key === "F2") {
+    did();
+    if (["dictate", "record", "captions"].includes(page)) document.querySelector<HTMLElement>(".page button.mic")?.click();
+    else if (!state.listening) push("dictate/go");
+  } else if (writing || state.listening) return;
+  else if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) { did(); tab(TABS[+e.code[5] - 1][2]); }
+  else if (e.key === "/") { did(); tab("library").then(() => setTimeout(() => document.querySelector<HTMLElement>(".search input")?.focus(), 80)); }
+});
 window.dimtsBack = () => phoneBack(() => say(t("pressAgain")));
 startNet();
 look();

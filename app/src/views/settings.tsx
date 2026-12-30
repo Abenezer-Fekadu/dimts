@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { native } from "../engine/native";
 import { backup, restore } from "../store/backup";
 import { items, used } from "../store/db";
@@ -19,18 +19,37 @@ export const UiLang = () => {
   return <label class="pickui"><Icon n="globe" s={18} /><select aria-label={t("appLang")} value={prefs.ui} onChange={(e) => setPrefs({ ui: e.currentTarget.value as typeof prefs.ui })}>{UI.map(([c, name]) => <option key={c} value={c}>{name}</option>)}</select><Icon n="down" s={16} /></label>;
 };
 
-/** Android: the voice keyboard has to be allowed once in the phone's settings. */
-function Keyboard() {
+/** Android: the voice keyboard: off, on or chosen. It changes in the phone's settings, so look again on coming back. */
+export function useKeyboard() {
   const [s, setS] = useState("");
   useEffect(() => {
-    const look = () => native!.keyboard().then(setS);
+    if (!native) return;
+    const look = () => { if (!document.hidden) native!.keyboard().then(setS); };
     look();
     addEventListener("focus", look);
-    return () => removeEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => { removeEventListener("focus", look); document.removeEventListener("visibilitychange", look); };
   }, []);
-  return <Group icon="keyboard" title={t("keyboard")} sub={t("keyboardSub")}>
-    <button type="button" class={s === "off" ? "main" : ""} onClick={() => native!.keyboardSetup()}>{t(s === "off" ? "keyboardOn" : "keyboardPick")}</button></Group>;
+  return s;
 }
+/** Setting it up once, and trying it, step by step. */
+export function KeyboardPage() {
+  const s = useKeyboard(), box = useRef<HTMLTextAreaElement>(null);
+  const Step = ({ n, done, children }: { n: 1 | 2 | 3; done?: boolean; children?: ComponentChildren }) => <li class={done ? "done" : ""}><i><b>{done ? <Icon n="check" s={18} /> : n}</b></i><div><h2>{t(`kb${n}`)}</h2><p class="meta">{t(`kb${n}Sub`)}</p>{children}</div></li>;
+  return <Page title={t("keyboard")} sub={t("keyboardSub")} up="settings">
+    <ol class="steps">
+      {Step({ n: 1, done: !!s && s !== "off", children: s === "off" && <button type="button" class="main" onClick={() => native!.keyboardSetup()}>{t("keyboardOn")}</button> })}
+      {Step({ n: 2, done: s === "chosen", children: s === "on" && <button type="button" class="main" onClick={() => { box.current?.focus(); native!.keyboardSetup(); }}>{t("keyboardPick")}</button> })}
+      {Step({ n: 3, children: !!s && s !== "off" && <textarea ref={box} rows={3} placeholder={t("kbTry")} aria-label={t("kbTry")} /> })}
+    </ol>
+  </Page>;
+}
+function Keyboard() {
+  const s = useKeyboard();
+  return <Group icon="keyboard" title={t("keyboard")} sub={t("keyboardSub")}><a class={"btn" + (s === "off" ? " main" : "")} href="#/keyboard">{t(s === "off" ? "keyboardOn" : "kbShow")}</a></Group>;
+}
+/** With a real keyboard. */
+const Keys = () => <Group icon="keyboard" title={t("keys")}><dl class="keys">{([["F2", "keyTalk"], ["1 2 3 4", "keyTabs"], ["/", "search"], ["Esc", "back"]] as const).map(([k, name]) => <div key={k}><dt>{k.split(" ").map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{t(name)}</dd></div>)}</dl></Group>;
 
 export const Notes = ({ r }: { r: Release }) => {
   return <article class="release"><h2>{pick(r.title)}</h2><p class="meta">{t("version")} {r.version} · {day(+new Date(r.date + "T12:00"), false)}</p>
@@ -88,6 +107,7 @@ export function Settings() {
         <Packs key={packs?.join()} />
       </Group>
       {native && <Keyboard />}
+      {matchMedia("(hover: hover) and (pointer: fine)").matches && <Keys />}
       <Group icon="moon" title={t("appearance")}>
         <Line title={t("appLang")}><UiLang /></Line>
         <div class="looks"><Look v="auto" name="themeAuto" /><Look v="light" name="themeLight" /><Look v="dark" name="themeDark" /></div>

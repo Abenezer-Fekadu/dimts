@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="keyboard_name">ድምፅ (በድምፅ መጻፊያ)</string>
+    <string name="keyboard_name">Dimts ድምፅ (በድምፅ መጻፊያ)</string>
     <string name="tap">ነክተው ይናገሩ</string>
     <string name="listening">እያዳመጠ ነው…</string>
     <string name="loading">በማዘጋጀት ላይ…</string>

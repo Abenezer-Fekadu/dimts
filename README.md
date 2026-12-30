@@ -1,5 +1,9 @@
 # ድምፅ · Dimts
 
+![Dimts: Amharic and English voice to text, on the phone and without internet](docs/images/banner.png)
+
+**[Download for Android](https://github.com/Abenezer-Fekadu/dimts/releases/latest)**
+
 Amharic and English voice to text that works without internet. Speech recognition is [tinyasr](https://github.com/dkaraush/tinyasr),
 running on the user's own device: no server, no account, no cost per minute.
 
@@ -16,7 +20,17 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Songs**: music is noticed, and listened to again for the words.
 - **To do** list filled by voice, gathering the tasks of all notes, and the week woven as a tibeb border.
 - **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
+- **Voice keyboard** on Android: switch to it in Telegram, WhatsApp or any app, and it listens at once.
+- **Shortcut keys** on a computer: F2 talks and stops, 1–4 open the sections, / searches, Esc goes back.
 - The app itself is in English, Amharic, Afaan Oromo and Tigrinya.
+
+| Home | A recording as text | Live captions |
+|:---:|:---:|:---:|
+| <img src="docs/images/home.png" width="240" alt="Home page: record, voice notes, live captions, forms and a to-do list"> | <img src="docs/images/recording.png" width="240" alt="An Amharic recording written out sentence by sentence, with the woven player below"> | <img src="docs/images/captions.png" width="240" alt="Live captions in large Amharic letters on black"> |
+| **To do and your week** | **Voice keyboard, set up in three steps** | **Dark** |
+| <img src="docs/images/todo.png" width="240" alt="To-do list, recent texts and the week as a woven border"> | <img src="docs/images/keyboard.png" width="240" alt="The three steps to turn on the voice keyboard"> | <img src="docs/images/dark.png" width="240" alt="Home page in dark colours"> |
+
+<sub>Real screens. The speech in the recording and captions is from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0), written by the app itself.</sub>
 
 ## Run it
 

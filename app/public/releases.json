@@ -1,5 +1,37 @@
 [
  {
+  "version": "0.2.2",
+  "date": "2026-12-30",
+  "title": {
+   "en": "Talk in any app",
+   "am": "በማንኛውም መተግበሪያ ይናገሩ",
+   "om": "Appii kamiyyuu keessatti dubbadhaa",
+   "ti": "ኣብ ዝኾነ መተግበሪ ተዛረቡ"
+  },
+  "notes": {
+   "en": [
+    "**Voice keyboard** (Android): the home page now shows how to set it up, step by step, with a place to try it.",
+    "Switch to it in Telegram, WhatsApp or any app and it **starts listening at once**. **⌨ ABC** goes back to your usual keyboard.",
+    "On a computer: **F2** talks and stops, **1–4** open the sections, **/** searches, **Esc** goes back."
+   ],
+   "am": [
+    "**የድምፅ ኪቦርድ** (አንድሮይድ)፦ የመነሻ ገጹ አሁን አዘገጃጀቱን ደረጃ በደረጃ ያሳያል፤ መሞከሪያ ቦታም አለው።",
+    "በTelegram፣ WhatsApp ወይም በማንኛውም መተግበሪያ ውስጥ ሲቀይሩ **ወዲያው ያዳምጣል**። **⌨ ABC** ወደ ተለመደው ኪቦርድዎ ይመልሳል።",
+    "በኮምፒውተር፦ **F2** ለመናገርና ለማቆም፣ **1–4** ለክፍሎች፣ **/** ለመፈለግ፣ **Esc** ለመመለስ።"
+   ],
+   "om": [
+    "**Kiiboordii sagalee** (Android): fuulli jalqabaa akkaataa qophii tarkaanfii tarkaanfiin agarsiisa; bakki yaaliis jira.",
+    "Telegram, WhatsApp ykn appii kamiyyuu keessatti yeroo itti jijjiirtan **battaluma dhaggeeffata**. **⌨ ABC** gara kiiboordii keessan isa barameetti deebisa.",
+    "Kompiitara irratti: **F2** dubbachuu fi dhaabuuf, **1–4** kutaaleef, **/** barbaaduuf, **Esc** duubatti deebi'uuf."
+   ],
+   "ti": [
+    "**ናይ ድምጺ ኪቦርድ** (ኣንድሮይድ)፦ መበገሲ ገጽ ሕጂ ኣዳላልዋኡ ብስጉምቲ የርኢ፤ መፈተኒ ቦታ'ውን ኣለዎ።",
+    "ኣብ Telegram፡ WhatsApp ወይ ዝኾነ መተግበሪ ክትቅይርዎ ከለኹም **ብኡንብኡ ይሰምዕ**። **⌨ ABC** ናብቲ ልሙድ ኪቦርድኩም ይመልስ።",
+    "ኣብ ኮምፒተር፦ **F2** ንምዝራብን ደው ንምባልን፡ **1–4** ንክፍልታት፡ **/** ንምድላይ፡ **Esc** ንምምላስ።"
+   ]
+  }
+ },
+ {
   "version": "0.2.1",
   "date": "2026-12-30",
   "title": {

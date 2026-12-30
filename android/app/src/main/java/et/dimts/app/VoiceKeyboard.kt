@@ -41,6 +41,21 @@ class VoiceKeyboard : InputMethodService() {
     private inner class Take { @Volatile var on = true; var space = false; var composing = false }
     private var take: Take? = null
     private var blocked = false
+    /** Just switched to, from another keyboard: listen right away, without one more tap. */
+    private var fresh = false
+
+    override fun onCreate() {
+        super.onCreate()
+        // The mark is still there when the phone only restarted this keyboard: then nobody asked it to listen.
+        val p = getSharedPreferences("keyboard", 0)
+        fresh = !p.getBoolean("here", false)
+        p.edit().putBoolean("here", true).apply()
+    }
+    override fun onDestroy() {
+        drop()
+        getSharedPreferences("keyboard", 0).edit().putBoolean("here", false).commit()
+        super.onDestroy()
+    }
 
     private val dark get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -89,8 +104,8 @@ class VoiceKeyboard : InputMethodService() {
             addView(status)
             addView(mic)
             addView(line(*listOf("።", "፣", "፤", "?", "!").map { m -> key(m, m, 1f) { mark(m) } }.toTypedArray(), del))
-            addView(line(key("⌨", getString(R.string.other_keyboard), 1.3f) { leave() }, lang,
-                key(getString(R.string.space), getString(R.string.space), 4f) { type(" ") },
+            addView(line(key("⌨ ABC", getString(R.string.other_keyboard), 2f) { leave() }.apply { textSize = 15f }, lang,
+                key(getString(R.string.space), getString(R.string.space), 3.3f) { type(" ") },
                 key("↵", getString(R.string.enter), 1.3f) { enter() }))
         }
         if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener { v, i ->
@@ -135,7 +150,13 @@ class VoiceKeyboard : InputMethodService() {
             (v == InputType.TYPE_TEXT_VARIATION_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
         showLanguage()
         if (take == null) show(false, if (blocked) R.string.no_password else R.string.tap)
+        if (fresh && !blocked && !restarting) {
+            fresh = false
+            if (allowed() && pack() in Packs.list(this)) toggle()
+        }
     }
+    private fun allowed() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    private fun pack() = getSharedPreferences("keyboard", 0).getString("pack", null) ?: "am"
     override fun onFinishInput() { drop(); super.onFinishInput() }
     override fun onFinishInputView(finishing: Boolean) { drop(); super.onFinishInputView(finishing) }
 
@@ -151,9 +172,9 @@ class VoiceKeyboard : InputMethodService() {
     private fun toggle() {
         take?.let { if (it.on) { it.on = false; show(false, R.string.finishing) }; return }
         if (blocked) return
-        val mustAsk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        val mustAsk = !allowed()
         val prefs = getSharedPreferences("keyboard", 0)
-        val pack = prefs.getString("pack", null) ?: "am"
+        val pack = pack()
         if (mustAsk || pack !in Packs.list(this)) {
             show(false, if (mustAsk) R.string.need_mic else R.string.need_pack)
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("mic", mustAsk))
