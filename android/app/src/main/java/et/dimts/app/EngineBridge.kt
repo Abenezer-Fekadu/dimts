@@ -30,6 +30,11 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
         }
     }
 
+    @JavascriptInterface
+    fun bars() = a.bars
+    @JavascriptInterface
+    fun barIcons(dark: Boolean) { ui.post { a.barIcons(dark) } }
+
     private fun update(id: Int) {
         var shown = 0L
         val (ok, r) = try {
@@ -66,7 +71,7 @@ class EngineBridge(private val a: MainActivity, private val web: WebView) {
             "liveStart" -> { endLive(); live = Engine.liveNew(model, o.getString("lang"), words(o), if (o.optBoolean("lowPower")) 1 else 0) }
             "livePush" -> return pcm(data).let { if (live != 0L) Engine.livePush(live, it, it.size) else "[]" }
             "liveStop" -> return endLive()
-            "fileStart" -> { endFile(); file = Engine.fileNew(model, o.getString("lang"), words(o)) }
+            "fileStart" -> { endFile(); file = Engine.fileNew(model, o.getString("lang"), words(o), if (o.optBoolean("song")) 1 else 0) }
             "filePush" -> return pcm(data).let { if (file != 0L) Engine.filePush(file, it, it.size) else "[]" }
             "fileEnd" -> { val w = if (file != 0L) Engine.fileFinish(file) else "[]"; endFile(); return w }
             "fileCancel" -> endFile()

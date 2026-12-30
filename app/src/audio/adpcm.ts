@@ -80,6 +80,20 @@ export function decode(b: Uint8Array): Int16Array<ArrayBuffer> {
   return out;
 }
 
+/** How loud the sound is along the way, 0 to 1, in n steps. Looks at a few blocks of each, so hours take no time. */
+export function levels(parts: Uint8Array[], n: number): number[] {
+  const at = parts.flatMap((p) => Array.from({ length: Math.floor(p.length / BLOCK_BYTES) }, (_, k) => p.subarray(k * BLOCK_BYTES, (k + 1) * BLOCK_BYTES)));
+  const loud = Array.from({ length: n }, (_, k) => {
+    const from = Math.floor((k * at.length) / n), to = Math.max(from + 1, Math.floor(((k + 1) * at.length) / n)), step = Math.max(1, (to - from) / 4);
+    let sum = 0, count = 0;
+    for (let j = from; j < to && j < at.length; j += step) for (const v of decode(at[Math.floor(j)])) { sum += v * v; count++; }
+    return Math.sqrt(sum / (count || 1));
+  });
+  // from the quietest to the loudest part: music is loud all along, and would be one flat band
+  const order = [...loud].sort((a, b) => a - b), low = order[Math.floor(n * 0.05)] ?? 0, top = Math.max((order[Math.floor(n * 0.95)] ?? 0) - low, 1);
+  return loud.map((v) => Math.max(0, Math.min(1, (v - low) / top)));
+}
+
 /** A playable, seekable WAV file. Built in pieces so the browser can keep it on disk. */
 export function wav(parts: Uint8Array[]): Blob {
   const pcm = parts.map((p) => new Blob([decode(p)])), bytes = pcm.reduce((n, p) => n + p.size, 0);

@@ -9,7 +9,7 @@ import { segments } from "./text/words";
 
 const stopped = new Set<string>();
 export const cancelJob = (id: string) => { stopped.add(id); };
-const progress = (id: string, sec: number, dur: number) => set({ jobs: { ...state.jobs, [id]: { sec, dur } } });
+const progress = (id: string, sec: number, dur: number, song?: boolean) => set({ jobs: { ...state.jobs, [id]: { sec, dur, song } } });
 function over(id: string) {
   const { [id]: _, ...jobs } = state.jobs;
   stopped.delete(id);
@@ -46,16 +46,28 @@ async function* stored(id: string) {
   }
 }
 
+const count = (w: Word[]) => w.filter((x) => x.text.trim()).length;
+/** People talking say some 100 words a minute. Far fewer means that most of it was taken for noise: often music. */
+export const sparse = (w: Word[], dur: number) => dur > 15 && dur < 900 && count(w) < (dur / 60) * 45;
+
 async function write(item: Item, sound: AsyncIterable<Float32Array>) {
-  let saved = 0;
-  const words = await transcribe(recognize([], item.lang), sound, (w: Word[], sec) => {
-    progress(item.id, sec, item.dur);
-    if (sec - saved > 60) { saved = sec; put("items", { ...item, words: w }); }
+  let saved = 0, before: Word[] = [];
+  const hear = (from: AsyncIterable<Float32Array>, song: boolean) => transcribe({ ...recognize([], item.lang), song }, from, (w: Word[], sec) => {
+    progress(item.id, sec, item.dur, song);
+    if (sec - saved > 60 && !before.length) { saved = sec; put("items", { ...item, words: w }); }
   }, () => stopped.has(item.id));
+  let song = !!item.song, words = await hear(sound, song);
   if (!words) return;
+  if (item.kind === "import" && item.song === undefined && sparse(words, item.dur)) {
+    before = words;
+    const sung = await hear(stored(item.id), true).catch(() => words); // the first text is still good
+    if (!sung) return;
+    // a quiet talk gives the same words both times: then it stays a talk
+    if (count(sung) > count(words) * 1.25 + 3) { words = sung; song = true; }
+  }
   // the title or a correction may have changed meanwhile
   const now = (await get<Item>("items", item.id)) ?? item;
-  await put("items", { ...now, dur: item.dur, lang: item.lang, words, done: true, title: now.title || titleOf(words) });
+  await put("items", { ...now, dur: item.dur, lang: item.lang, words, done: true, song: song || item.song, title: now.title || titleOf(words) });
 }
 export function titleOf(words: Word[]): string {
   const s = segments(words)[0]?.text ?? "";

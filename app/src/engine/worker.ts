@@ -159,6 +159,7 @@ const methods: Record<string, (a: any) => unknown> = {
   fileStart(o: RecognizeOptions) {
     methods.fileCancel(0);
     file = call([o.lang], ([l], e, n) => x.tinyasr_file_new(models, l, 4, e, n));
+    if (o.song) x.tinyasr_file_set_song(file, 1);
     bias(o, (t) => x.tinyasr_file_set_context(file, t, 0, 0, 0));
   },
   filePush(a: Float32Array): Word[] {

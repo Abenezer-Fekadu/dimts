@@ -21,6 +21,7 @@ unsafe extern "C" {
     fn tinyasr_session_free(s: P);
     fn tinyasr_file_new(m: P, lang: *const c_char, beam: u32, err: *mut c_char, n: usize) -> P;
     fn tinyasr_file_set_context(f: P, title: *const c_char, d: *const c_char, c: *const c_char, score: f32);
+    fn tinyasr_file_set_song(f: P, on: i32);
     fn tinyasr_file_push(f: P, pcm: *const f32, n: usize);
     fn tinyasr_file_finish(f: P);
     fn tinyasr_file_next(f: P) -> *const c_char;
@@ -126,11 +127,12 @@ pub extern "system" fn Java_et_dimts_app_Engine_liveFinish(mut env: JNIEnv, _: J
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_et_dimts_app_Engine_fileNew(mut env: JNIEnv, _: JObject, m: jlong, lang: JString, words: JString) -> jlong {
+pub extern "system" fn Java_et_dimts_app_Engine_fileNew(mut env: JNIEnv, _: JObject, m: jlong, lang: JString, words: JString, song: jint) -> jlong {
     let (l, w) = (cstr(&mut env, &lang), cstr(&mut env, &words));
     let biased = !w.is_empty();
     made(&mut env, |e, n| unsafe {
         let f = tinyasr_file_new(m as P, l.as_ptr(), 4, e, n);
+        tinyasr_file_set_song(f, song);
         if biased {
             tinyasr_file_set_context(f, w.as_ptr(), core::ptr::null(), core::ptr::null(), 0.0);
         }

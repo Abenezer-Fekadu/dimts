@@ -13,7 +13,7 @@ object Engine {
     external fun livePush(session: Long, pcm: ShortArray, n: Int): String
     /** The last events; the session is gone after this. */
     external fun liveFinish(session: Long): String
-    external fun fileNew(model: Long, lang: String, words: String): Long
+    external fun fileNew(model: Long, lang: String, words: String, song: Int): Long
     external fun filePush(file: Long, pcm: ShortArray, n: Int): String
     external fun fileFinish(file: Long): String
     external fun fileFree(file: Long)

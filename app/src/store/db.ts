@@ -15,6 +15,7 @@ export interface Item {
   /** The page made from it, in Markdown (src/text/markdown.ts). A dictation has only this. */
   note?: string;
   pinned?: boolean;
+  /** Heard as music: chosen by the person, or found by itself. */ song?: boolean;
   /** Moments marked while recording, in seconds. */
   marks?: number[];
   /** In other languages, by code (src/translate.ts). */

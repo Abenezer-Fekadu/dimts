@@ -4,9 +4,13 @@
  */
 import type { Backend } from "./types";
 
-interface Bridge { call(id: number, method: string, arg: string, pcm: string): void }
+interface Bridge {
+  call(id: number, method: string, arg: string, pcm: string): void;
+  /** Heights of the phone's bars above and below: "24,16". */ bars?(): string;
+  /** Dark clock and icons, or white ones. */ barIcons?(dark: boolean): void;
+}
 declare global {
-  interface Window { DimtsNative?: Bridge; dimtsReply?: (id: number, ok: boolean, json: string) => void; dimtsUpdate?: (at: number, all: number) => void }
+  interface Window { DimtsNative?: Bridge; dimtsReply?: (id: number, ok: boolean, json: string) => void; dimtsUpdate?: (at: number, all: number) => void; dimtsBars?: (s: string) => void; /** The phone's Back button. False: close the app. */ dimtsBack?: () => boolean }
 }
 
 const bridge = typeof window === "undefined" ? undefined : window.DimtsNative;
@@ -20,6 +24,9 @@ if (bridge) {
     if (ok) w?.resolve(JSON.parse(json));
     else w?.reject(new Error(json));
   };
+  // the page is as large as the screen: what must stay clear of the clock and the buttons below uses these
+  window.dimtsBars = (s) => { const [t, b] = s.split(","), d = document.documentElement.style; d.setProperty("--high", t + "px"); d.setProperty("--low", b + "px"); };
+  if (bridge.bars) window.dimtsBars(bridge.bars());
 }
 function call<T>(method: string, arg: unknown = null, data = ""): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -40,7 +47,9 @@ function pcm16(x: Float32Array): string {
   return base64(new Uint8Array(v.buffer));
 }
 
+let icons: boolean | undefined;
 export const native = bridge && {
+  barIcons(dark: boolean) { if (dark !== icons) bridge.barIcons?.((icons = dark)); },
   packs: () => call<string[]>("packs"),
   /** Where packs are downloaded from: the app's own pages are not on the internet. */
   packHost: () => call<string>("packHost"),

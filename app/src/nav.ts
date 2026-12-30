@@ -85,6 +85,16 @@ export async function leave(parent = "") {
   await back(now.i);
   replace(parent);
 }
+let left = 0;
+/** The phone's Back button: one step back, and out of the first screen only when pressed twice. False: close the app. */
+export function phoneBack(warn: () => void): boolean {
+  if (now.i > 0) { back(); return true; }
+  if (now.path) { replace(""); return true; }
+  if (Date.now() - left < 2500) return false;
+  left = Date.now();
+  warn();
+  return true;
+}
 /** One of the main sections. Pressed again, it goes to its top. */
 export async function tab(path: string) {
   if (path === now.path) { scrollTo({ top: 0, behavior: "smooth" }); return; }

@@ -7,7 +7,7 @@ export interface Prefs {
   theme: "auto" | "light" | "dark"; text: number; capSize: number; capColor: "night" | "sun" | "paper";
   autoUpdate: boolean; rate: number;
 }
-export interface Job { sec: number; dur: number }
+export interface Job { sec: number; dur: number; /** Listening again, to the singing. */ song?: boolean }
 export interface Question { text: string; more?: string; yes: string; danger?: boolean }
 
 const KEY = "dimts-prefs";

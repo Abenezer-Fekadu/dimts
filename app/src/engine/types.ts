@@ -13,6 +13,8 @@ export interface RecognizeOptions {
   words?: string[];
   /** Spend less CPU while live: for older phones. */
   lowPower?: boolean;
+  /** Files only: music. Every second is listened to, not just what sounds like plain speech. */
+  song?: boolean;
 }
 
 /** What a backend can do. WebAssembly in a worker, or the native library inside the Android app. */

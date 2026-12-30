@@ -15,7 +15,7 @@ import { Editor, type EditorApi } from "../editor";
 import { INTO, intoName, mark, translateItem } from "../translate";
 import { Into, Note, Offline, TranslateButton } from "./translate";
 import { wordsOf } from "../jobs";
-import { wav } from "../audio/adpcm";
+import { levels, wav } from "../audio/adpcm";
 
 export const ACCEPT = "audio/*,video/*,.ogg,.oga,.opus,.m4a,.mp3,.wav,.webm,.mkv,.mov,.mp4,.aac,.flac";
 export async function open(files: File[]) {
@@ -85,33 +85,27 @@ export function Library() {
   );
 }
 
-/** Where people speak and where they are silent, as a border of diamonds to move along in. */
-function Player({ url, item, audio, now, setNow }: { url: string; item: Item; audio: { current: HTMLAudioElement | null }; now: number; setNow: (n: number) => void }) {
-  const { prefs } = useApp(), [playing, setPlaying] = useState(false), N = 48;
-  const bars = useMemo(() => {
-    const b = Array<number>(N).fill(0);
-    for (const w of item.words) if (!isBreak(w)) b[Math.min(N - 1, Math.floor((w.start / item.dur) * N))] += w.text.length;
-    const top = Math.max(...b, 1);
-    return b.map((x) => (x ? 1 + 2 * Math.round((x / top) * 1.5) : 1));
-  }, [item.words, item.dur]);
+const BARS = 36;
+/** One slim line: play, the sound woven as a border of diamonds to move along in, the time. */
+function Player({ url, loud, item, audio, now, setNow }: { url: string; loud: number[]; item: Item; audio: { current: HTMLAudioElement | null }; now: number; setNow: (n: number) => void }) {
+  const { prefs } = useApp(), [playing, setPlaying] = useState(false);
   const seek = (s: number) => { const a = audio.current!; a.currentTime = Math.max(0, Math.min(item.dur, s)); setNow(a.currentTime); };
   useEffect(() => { if (audio.current) audio.current.playbackRate = prefs.rate; }, [prefs.rate, url]);
   const RATES = [1, 1.25, 1.5, 2, 0.75], at = Math.max(0, now);
   return (
     <div class="player">
       <audio ref={audio} src={url} preload="metadata" onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onPlay={(e) => { e.currentTarget.playbackRate = prefs.rate; setPlaying(true); }} onPause={() => setPlaying(false)} />
+      <button type="button" class="playing" onClick={() => { const a = audio.current!; if (a.paused) a.play().catch(() => {}); else a.pause(); }} aria-label={t(playing ? "pause" : "play")}><Icon n={playing ? "pause" : "play"} s={22} fill={!playing} /></button>
+      <button type="button" class="icon skip" onClick={() => seek(at - 10)} aria-label={t("back10")}><Icon n="back10" s={20} /></button>
       <div class="map" role="slider" tabIndex={0} aria-label={t("position")} aria-valuemin={0} aria-valuemax={Math.round(item.dur)} aria-valuenow={Math.round(at)} aria-valuetext={short(at)}
         onKeyDown={(e) => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { e.preventDefault(); seek(at + d); } }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (e.buttons) { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * item.dur); } }}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * item.dur); }}>
-        <div class="weave">{bars.map((n, k) => <i key={k} class={(k + 0.5) / N <= at / item.dur ? "past" : ""} style={{ "--n": n }} />)}</div>
-        {item.marks?.map((m) => <span key={m} class="flag" style={{ left: (100 * m) / item.dur + "%" }}><Icon n="flag" s={14} fill /></span>)}
+        <div class="weave">{loud.map((v, k) => <i key={k} class={(k + 0.5) / BARS <= at / item.dur ? "past" : ""} style={{ "--n": 1 + 2 * Math.round(v * 2) }} />)}</div>
+        {item.marks?.map((m) => <span key={m} class="flag" style={{ left: (100 * m) / item.dur + "%" }}><Icon n="flag" s={12} fill /></span>)}
       </div>
-      <div class="keys"><small>{short(at)}</small>
-        <button type="button" class="icon" onClick={() => seek(at - 10)} aria-label={t("back10")}><Icon n="back10" /></button>
-        <button type="button" class="playing" onClick={() => { const a = audio.current!; if (a.paused) a.play().catch(() => {}); else a.pause(); }} aria-label={t(playing ? "pause" : "play")}><Icon n={playing ? "pause" : "play"} s={26} fill={!playing} /></button>
-        <button type="button" class="icon" onClick={() => seek(at + 10)} aria-label={t("on10")}><Icon n="on10" /></button>
-        <button type="button" class="rate" onClick={() => setPrefs({ rate: RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length] })} aria-label={t("speed")}>{prefs.rate}×</button></div>
+      <button type="button" class="icon skip" onClick={() => seek(at + 10)} aria-label={t("on10")}><Icon n="on10" s={20} /></button>
+      <button type="button" class="rate" onClick={() => setPrefs({ rate: RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length] })} aria-label={t("speed")}><b>{prefs.rate}×</b><small>{short(playing || at > 0.5 ? at : item.dur)}</small></button>
     </div>
   );
 }
@@ -137,7 +131,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   const [kept, setItem] = useState<Item | null>(() => last?.find((i) => i.id === id) ?? null), [to, setTo] = useState(""), [busy, setBusy] = useState(-1);
   // in another language it is the same recording with other words
   const tr = to ? kept?.tr?.[to] : undefined, item = useMemo(() => (kept && tr ? { ...kept, words: tr.words, note: tr.note, title: tr.title || kept.title } : kept), [kept, tr]);
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(""), [loud, setLoud] = useState<number[]>([]);
   const [now, setNow] = useState(-1), [editing, setEditing] = useState(-1), [view, setView] = useState<View>("text");
   const audio = useRef<HTMLAudioElement | null>(null), api = useRef<EditorApi | null>(null), menu = useSheet("menu"), out = useSheet("share"), fresh = useRef(kept);
   fresh.current = kept;
@@ -145,7 +139,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   useEffect(() => {
     if (!item?.dur || job) return;
     let u = "", on = true;
-    parts<Uint8Array>("audio", id).then((p) => { if (on && p.length) setUrl((u = URL.createObjectURL(wav(p)))); });
+    parts<Uint8Array>("audio", id).then((p) => { if (on && p.length) { setLoud(levels(p, BARS)); setUrl((u = URL.createObjectURL(wav(p)))); } });
     return () => { on = false; setUrl(""); URL.revokeObjectURL(u); };
   }, [id, item?.dur, !!job]);
   const segs = useMemo(() => (item ? segments(item.words) : []), [item?.words]);
@@ -178,7 +172,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     if (!await ask({ text: t("sureDelete"), more: t("sureDeleteSub"), yes: t("delete"), danger: true })) return;
     cancelJob(id); await leave("library"); await removeItem(id); await dropAudio(id); set({ library: state.library + 1 });
   };
-  const redo = (lang: string) => { setNow(-1); setTo(""); rewrite({ ...kept, lang, tr: undefined }); };
+  const redo = (lang: string, song = kept.song) => { setNow(-1); setTo(""); rewrite({ ...kept, lang, song, tr: undefined }); };
   const translate = async (code: string) => {
     if (busy >= 0) return;
     setBusy(0);
@@ -199,13 +193,14 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     <Page title={<input class="title" value={item.title} placeholder={t(KIND[item.kind])} aria-label={t("title")} onChange={(e) => change({ title: e.currentTarget.value })} />}
       sub={<>{day(item.created)}{sound && ` · ${short(item.dur)} · ${tr ? intoName(to) : langName(item.lang)}`}</>} up="library" tone={TONE[item.kind]}
       action={<><button type="button" class="icon" onClick={out.show} aria-label={t("share")} disabled={!plain && !item.note}><Icon n="share" /></button><button type="button" class="icon" onClick={menu.show} aria-label={t("more")}><Icon n="more" /></button></>}>
-      {job ? <div class="notice"><p>{t("working")} · {pct(job)}%</p><div class="bead" style={{ "--part": pct(job) + "%" }}><i /></div></div>
+      {job ? <div class="notice"><p>{t(job.song ? "listenSong" : "working")} · {pct(job)}%</p><div class="bead" style={{ "--part": pct(job) + "%" }}><i /></div></div>
         : !item.done && <div class="notice"><p>{t("unfinished")}</p><button type="button" class="main" onClick={() => redo(item.lang)}>{t("again")}</button></div>}
-      {sound && <Seg label={t("view")} value={view} set={setView} of={[["text", t("transcript")], ["note", t("note")], ["subs", t("subtitles")]]} />}
-
-      {item.done && !job && plain && <div class="tongues">
+      <div class="views">
+        {sound && <Seg label={t("view")} value={view} set={setView} of={[["text", t("transcript")], ["note", t("note")], ["subs", t("subtitles")]]} />}
+        {item.done && !job && plain && <TranslateButton class="small main" disabled={busy >= 0}>{t(busy >= 0 ? "translating" : "translate")}</TranslateButton>}
+      </div>
+      {item.done && !job && plain && (langs.length > 0 || busy >= 0 || !state.net) && <div class="tongues">
         {langs.length > 0 && <Seg label={t("translation")} value={tr ? to : ""} set={(c) => { setNow(-1); setTo(c); }} of={[["", t("original")], ...langs.map((c) => [c, intoName(c)] as const)]} />}
-        <TranslateButton class={"small" + (langs.length ? "" : " main")} disabled={busy >= 0}>{t(busy >= 0 ? "translating" : "translate")}</TranslateButton>
         {busy >= 0 && <div class="bead" role="progressbar" style={{ "--part": Math.max(5, busy * 100) + "%" }}><i /></div>}
         {tr && tr.of !== mark(kept) && <p class="nonet">{t("trStale")}<button type="button" class="small" disabled={!state.net || busy >= 0} onClick={() => translate(to)}>{t("trAgain")}</button></p>}
         <Offline />
@@ -220,7 +215,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
               {keys.length > 0 && <div class="points"><h2>{t("keyPoints")}</h2><ul>{keys.map((k) => <li key={k}><button type="button" onClick={() => { play(segs[k].start); show(k); }}>{segs[k].text}</button></li>)}</ul><p class="meta">{t("keyNote")}</p></div>}
             </aside>}
             <div class="text">
-              {item.done && !segs.length ? <Empty art="record" title={t("noSpeech")} text={t("noSpeechSub")} /> : url && <p class="meta">{t("tapToHear")}</p>}
+              {item.done && !segs.length ? <Empty art="record" title={t("noSpeech")} text={t("noSpeechSub")} /> : url && <p class="meta">{item.song && t("songNote") + " "}{t("tapToHear")}</p>}
               {segs.map((s, k) => editing === k
                 ? <form class="seg edit" key={k} onSubmit={(e) => { e.preventDefault(); edit(k, (e.currentTarget.elements[0] as HTMLTextAreaElement).value); }}><textarea autoFocus rows={3} defaultValue={s.text} aria-label={t("edit")} />
                   <div class="row"><button type="submit" class="main">{t("done")}</button><button type="button" onClick={() => setEditing(-1)}>{t("cancel")}</button></div></form>
@@ -231,11 +226,12 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
                 </div>)}
             </div>
           </div>}
-      {url && <Player url={url} item={item} audio={audio} now={now} setNow={setNow} />}
+      {url && <Player url={url} loud={loud} item={item} audio={audio} now={now} setNow={setNow} />}
 
       <Sheet name="menu" title={name}>
         <Act icon="pin" onClick={() => save({ pinned: !item.pinned })}>{t(item.pinned ? "unpin" : "pin")}</Act>
         {url && !job && spoken().map((l) => <Act key={l.code} icon="swap" sub={t("againSub")} onClick={() => redo(l.code)}>{t("againIn", { n: l.name })}</Act>)}
+        {url && !job && <Act icon="wave" sub={t(item.song ? "againSub" : "isSongSub")} onClick={() => redo(item.lang, !item.song)}>{t(item.song ? "notSong" : "isSong")}</Act>}
         {tr && <Act icon="x" onClick={drop}>{t("trRemove")}</Act>}
         <Act icon="trash" danger onClick={remove}>{t("delete")}</Act>
       </Sheet>

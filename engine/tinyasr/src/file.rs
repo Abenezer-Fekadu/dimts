@@ -46,6 +46,7 @@ pub struct Transcription<'m> {
     pending: alloc::collections::VecDeque<Vec<Word>>, // multi-piece lookahead (~4 pieces) when tinypar is bound
     ctx_graph: Option<crate::context::ContextGraph>, // context biasing
     eof: bool,
+    song: bool, // Dimts: every frame counts as speech
 }
 
 impl<'m> Transcription<'m> {
@@ -61,7 +62,7 @@ impl<'m> Transcription<'m> {
             vad: VadState::new(), vad_in: false, vad_done: 0,
             lang, beam: beam.max(1), open0: 0, ctx: 0, eou_tried_to: 0, ended: true, last_end: 0.0,
             para: crate::tinypar::ParaState::new(), pending: alloc::collections::VecDeque::new(),
-            ctx_graph: None, eof: false,
+            ctx_graph: None, eof: false, song: false,
         })
     }
 
@@ -84,6 +85,12 @@ impl<'m> Transcription<'m> {
             return;
         }
         self.ctx_graph = self.m.asr.build_context_phrases(self.lang, phrases, score);
+    }
+
+    /// Added for Dimts: listen to everything. The VAD takes singing over instruments for noise, and what it calls noise
+    /// is never recognized. Call it before the first [`Self::next`].
+    pub fn set_song(&mut self, on: bool) {
+        self.song = on;
     }
 
     /// Append a chunk of 16 kHz mono f32 samples. Ignored after [`Self::finish`].
@@ -155,6 +162,9 @@ impl<'m> Transcription<'m> {
         let base_samp = self.base_frame * FR as usize;
         for f in self.base_frame + self.vf.len()..to {
             let end = (f + 1) * FR as usize;
+            if self.song {
+                (self.vad_in, self.vad_done) = (true, end);
+            }
             while self.vad_done + CHUNK <= end {
                 let off = self.vad_done.saturating_sub(base_samp);
                 let Some(chunk) = self.audio.get(off..off + CHUNK) else {

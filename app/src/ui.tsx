@@ -18,6 +18,7 @@ const P: Record<string, string> = {
   play: "M7 4l13 8-13 8z", pause: "M8 5v14M16 5v14", plus: "M12 5v14M5 12h14", x: "M6 6l12 12M18 6L6 18", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5 5",
   down: "M6 9l6 6 6-6", next: "M9 5l7 7-7 7", check: "M5 13l4 4L19 7", flag: "M6 21V4h11l-2 4 2 4H6", pin: "M9 4h6l-1 6 4 4H6l4-4zM12 14v7", more: "M12 5v.01M12 12v.01M12 19v.01",
   share: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7", copy: "M9 9h11v11H9zM5 15H4V4h11v1", get: "M12 4v11M8 11l4 4 4-4M5 20h14", trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", save: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
+  wave: "M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", star: "M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.8l5.6-.6z",
   head: "M6 5v14M18 5v14M6 12h12", ul: "M9 6h11M9 12h11M9 18h11M4 6v.01M4 12v.01M4 18v.01", task: "M4 5h5v5H4zM4 14h5v5H4zM13 7h7M13 17h7M5.5 7.5l1 1 2-2.5", quote: "M5 7h5v5c0 3-2 5-4 5M14 7h5v5c0 3-2 5-4 5",
   mark: "M5 19h14M8 15l7-10 3 2-7 10H8z", undo: "M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4", words: "M4 6h10M4 11h7M4 16h5M15 20l2-8 2 8M16 17h2.500", moon: "M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9Z", back10: "M4 5v5h5M4.500 10A8 8 0 1 1 4 14", on10: "M20 5v5h-5M19.500 10A8 8 0 1 0 20 14",

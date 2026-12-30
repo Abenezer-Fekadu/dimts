@@ -13,6 +13,8 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Voice notes and videos** shared from Telegram or WhatsApp become text, notes and SRT/VTT subtitles.
 - **Translate** a text into 17 languages, Afaan Oromo, Tigrinya and Somali among them, when there is internet.
 - **Live captions** in large letters, **forms** filled in by voice with Excel export, search across everything said.
+- **Songs**: music is noticed, and listened to again for the words.
+- **To do** list filled by voice, gathering the tasks of all notes, and the week woven as a tibeb border.
 - **Backup** in one file, light and dark themes, text sizes, updates that install themselves, with release notes.
 - The app itself is in English, Amharic, Afaan Oromo and Tigrinya.
 
@@ -95,6 +97,11 @@ Measured here on FLEURS (read sentences) with the slim packs and beam search 4, 
 
 English is the best of the four tinyasr models with English that were compared (7.8% to 10.4%). For Amharic tinyasr has one.
 On older phones live text uses a faster search with slightly more mistakes.
+
+**Songs.** The voice detector (Silero) takes singing over instruments for noise, so most words were never recognized. For a
+file with far fewer words than talk has, the app listens a second time without it (`tinyasr_file_set_song`, added here to
+tinyasr). There were no songs with known words to measure, so 14 FLEURS clips were turned into singing (held notes, vibrato,
+longer vowels) over louder instruments: 73.7% word error before, 31.9% after. Real songs vary, and will often be worse.
 
 This is read speech. Expect more mistakes with noise, distance from the microphone, dialects and several people talking.
 

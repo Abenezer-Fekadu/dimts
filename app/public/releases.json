@@ -1,5 +1,49 @@
 [
  {
+  "version": "0.2.1",
+  "date": "2026-12-30",
+  "title": {
+   "en": "Songs, full screen and Back",
+   "am": "ዘፈኖች፣ ሙሉ ገጽና መመለሻ",
+   "om": "Sirba, fuula guutuu fi Duubatti",
+   "ti": "ደርፍታት፡ ምሉእ ገጽን ምምላስን"
+  },
+  "notes": {
+   "en": [
+    "**Songs**: when a file sounds like music, the app listens again for the words. Before, most of them were left out. Expect more mistakes than in speech.",
+    "**To do** on the home page: say what must be done and it is written down. Tasks from all your notes gather there, to tick off. Below it, your week.",
+    "You can also open a recording's menu and choose **This is a song**.",
+    "The app fills the **whole screen**, under the clock and the buttons below too.",
+    "**Back** goes one step back. To close the app, press it twice.",
+    "A smaller home page, and a slim woven player that shows the real shape of the sound."
+   ],
+   "am": [
+    "**ዘፈን**፦ ፋይሉ ሙዚቃ ሲመስል መተግበሪያው ለግጥሙ እንደገና ያዳምጣል። ከዚህ በፊት አብዛኛው ይቀር ነበር። ከንግግር ይልቅ ስህተቶች ይበዛሉ።",
+    "**የሚሠሩ** በመነሻ ገጹ ላይ፦ የሚሠራውን ይናገሩ፣ ይጻፋል። በማስታወሻዎች ውስጥ ያሉትም እዚያ ይሰበሰባሉ።",
+    "ከቅጂው ዝርዝር ውስጥ **ዘፈን ነው** የሚለውንም መምረጥ ይችላሉ።",
+    "መተግበሪያው **ሙሉውን ገጽ** ይሞላል።",
+    "**መመለሻ** አንድ እርምጃ ብቻ ይመልሳል። ለመዝጋት ሁለት ጊዜ ይጫኑ።",
+    "ትንሽ የመነሻ ገጽ፣ እና የድምፁን ቅርጽ የሚያሳይ ቀጭን ማጫወቻ።"
+   ],
+   "om": [
+    "**Sirba**: faayilli muuziqaa yoo fakkaate, appichi walaloo isaatiif ammas dhaggeeffata. Dogoggorri dubbii caalaa ni baay'ata.",
+    "**Hojiiwwan** fuula jalqabaa irratti: waan hojjettan dubbadhaa, ni barreeffama.",
+    "Baafata waraabbii keessaa **Kun sirba** filachuu dandeessu.",
+    "Appichi **fuula guutuu** ni guuta.",
+    "**Duubatti** tarkaanfii tokko deebisa. Cufuuf yeroo lama tuqaa.",
+    "Fuula jalqabaa xiqqaa fi taphachiisaa qal'aa."
+   ],
+   "ti": [
+    "**ደርፊ**፦ ፋይል ሙዚቃ ምስ ዝመስል እቲ መተግበሪ ነቲ ግጥሚ መሊሱ ይሰምዕ። ካብ ዘረባ ንላዕሊ ጌጋታት ይበዝሕ።",
+    "**ዝስርሑ** ኣብ መበገሲ ገጽ፦ ዝስራሕ ተዛረቡ፡ ይጽሓፍ።",
+    "ካብ ዝርዝር እቲ ቅዳሕ **እዚ ደርፊ እዩ** ክትመርጹ ትኽእሉ።",
+    "እቲ መተግበሪ **ምሉእ ገጽ** ይመልእ።",
+    "**ምምላስ** ሓደ ስጉምቲ ይመልስ። ንምዕጻው ክልተ ግዜ ጠውቑ።",
+    "ንእሽቶ መበገሲ ገጽን ቀጢን መጻወቲን።"
+   ]
+  }
+ },
+ {
   "version": "0.2.0",
   "date": "2026-12-30",
   "title": {

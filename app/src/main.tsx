@@ -1,12 +1,14 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { explain, t, type Key } from "./i18n";
-import { look, setPacks, state, useApp } from "./state";
-import { openSheet, push, sheet, startNav, tab, useRoute } from "./nav";
+import { look, setPacks, state, toast as say, useApp } from "./state";
+import { native } from "./engine/native";
+import { openSheet, phoneBack, push, sheet, startNav, tab, useRoute } from "./nav";
 import { installed } from "./store/packs";
 import { Ask, FileButton, Icon, LangButton, LangSheet, Sheet, Weave, type Tone } from "./ui";
 import { Captions, Dictate, Record } from "./views/speak";
 import { ACCEPT, ItemView, Library, open, Row, useItems } from "./views/library";
+import { TASKS, Todo, Week } from "./views/home";
 import { FormEdit, Forms, FormView } from "./views/forms";
 import { Notes, Settings, UpdateCard, WhatsNew } from "./views/settings";
 import { Setup, Tour } from "./views/tour";
@@ -25,12 +27,12 @@ const Art = {
 const Card = ({ n, to }: { n: "record" | "captions" | "forms"; to: string }) => <a class="card" data-tone={n} href={"#/" + to}>{Art[n]}<strong>{t(n)}</strong><small>{t((n + "Sub") as Key)}</small></a>;
 
 function Home() {
-  const list = useItems(), h = new Date().getHours();
+  const list = useItems(), recent = list?.filter((i) => i.id !== TASKS).slice(0, 3), h = new Date().getHours();
   return (
     <div class="page home wide">
       <div class="hero">
         <header><h1>{t(h < 12 ? "morning" : h < 17 ? "afternoon" : "evening")}</h1><LangButton /></header>
-        <a class="speak" href="#/dictate/go"><Weave n={46} /><span class="mic"><Icon n="mic" s={44} /></span></a>
+        <a class="speak" href="#/dictate/go"><Weave n={46} /><span class="mic"><Icon n="mic" s={34} /></span></a>
         <p><strong>{t("tapTalk")}</strong><span>{t("dictateSub")}</span></p>
       </div>
       <main>
@@ -41,7 +43,9 @@ function Home() {
           <Card n="captions" to="captions" />
           <Card n="forms" to="forms" />
         </div>
-        {!!list?.length && <section><div class="bar"><h2>{t("recent")}</h2><a href="#/library">{t("all")}<Icon n="next" s={18} /></a></div><div class="list">{list.slice(0, 6).map((i) => <Row key={i.id} i={i} />)}</div></section>}
+        {list && <Todo list={list} />}
+        {!!recent?.length && <section><div class="bar"><h2>{t("recent")}</h2><a href="#/library">{t("all")}<Icon n="next" s={18} /></a></div><div class="list">{recent.map((i) => <Row key={i.id} i={i} />)}</div></section>}
+        {list && <Week list={list} />}
       </main>
     </div>
   );
@@ -71,7 +75,7 @@ function News() {
 
 const TONES: Record<string, Tone> = { dictate: "dictate", record: "record", captions: "captions", forms: "forms", form: "forms" };
 function App() {
-  const { packs, toast } = useApp(), [page, a, b] = useRoute();
+  const { packs, toast, prefs } = useApp(), [page, a, b] = useRoute();
   useEffect(() => { installed().then(setPacks, () => setPacks([])); }, []);
   // something was shared to the app while it was closed, or just now
   useEffect(() => {
@@ -83,6 +87,16 @@ function App() {
   }, [packs?.length]);
   // from the long first page into the app
   useEffect(() => { if (packs?.length) scrollTo(0, 0); }, [!packs?.length]);
+  // the phone's clock lies on the page: dark on light pages, white on green and dark ones
+  useEffect(() => {
+    const dark = matchMedia("(prefers-color-scheme: dark)"), f = () => {
+      const night = prefs.theme === "dark" || (prefs.theme === "auto" && dark.matches);
+      native?.barIcons(!!packs?.length && page !== "" && (page === "captions" ? prefs.capColor !== "night" : !night));
+    };
+    f();
+    dark.addEventListener("change", f);
+    return () => dark.removeEventListener("change", f);
+  }, [page, prefs.theme, prefs.capColor, !packs?.length]);
   if (!packs) return null;
   const top = ["", "library", "forms", "settings"].includes(page);
   return (
@@ -100,6 +114,7 @@ function App() {
   );
 }
 startNav();
+window.dimtsBack = () => phoneBack(() => say(t("pressAgain")));
 startNet();
 look();
 render(<App />, document.getElementById("app")!);

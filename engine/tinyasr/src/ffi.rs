@@ -534,6 +534,15 @@ pub unsafe extern "C" fn tinyasr_file_set_context(
     f.f.set_context(&sources, score);
 }
 
+/// Added for Dimts: a song, see [`Transcription::set_song`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tinyasr_file_set_song(f: *mut CFile, on: i32) {
+    // SAFETY: f is null or came from tinyasr_file_new.
+    if let Some(f) = unsafe { f.as_mut() } {
+        f.f.set_song(on != 0);
+    }
+}
+
 /// Append `n` samples (16 kHz mono float) to the file transcription.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tinyasr_file_push(f: *mut CFile, pcm: *const f32, n: usize) {

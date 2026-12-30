@@ -14,6 +14,7 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.webkit.PermissionRequest
@@ -23,6 +24,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.window.OnBackInvokedDispatcher
 import java.io.ByteArrayInputStream
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,6 +42,8 @@ class MainActivity : Activity() {
         const val HOME = "https://$HOST/index.html"
         const val MIC = 1
         const val PICK = 2
+        @Suppress("DEPRECATION")
+        const val UNDER_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -61,21 +65,58 @@ class MainActivity : Activity() {
         web.webChromeClient = Chrome()
         setContentView(web)
         insets()
+        // Android 16 no longer calls onBackPressed: without this, Back would close the app from anywhere
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
         val again = saved != null
         if (!again) take(intent)
         web.loadUrl(HOME + if (shared.isNotEmpty()) "?shared=1" else "")
         if (intent.getBooleanExtra("mic", false) && !again) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
     }
 
-    /** Android 15+ draws the app under the system bars: keep clear of them, and of the keyboard. */
+    /** Height of the status bar and of the navigation bar, in the page's pixels. */
+    @Volatile var bars = "0,0"; private set
+
+    /** The page fills the whole screen, under the phone's bars too, and keeps its own text clear of them (--high, --low). */
+    @Suppress("DEPRECATION")
     private fun insets() {
-        if (Build.VERSION.SDK_INT < 35) return
-        window.decorView.setOnApplyWindowInsetsListener { _, i ->
-            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-            (web.parent as View).setPadding(b.left, b.top, b.right, b.bottom)
-            WindowInsets.CONSUMED
+        val w = window
+        w.statusBarColor = Color.TRANSPARENT
+        // before Android 8 the bar's buttons are always white: keep something dark behind them
+        w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) Color.TRANSPARENT else 0x66000000
+        if (Build.VERSION.SDK_INT >= 28) w.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= 29) { w.isNavigationBarContrastEnforced = false; w.isStatusBarContrastEnforced = false }
+        if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false)
+        else w.decorView.systemUiVisibility = UNDER_BARS
+        w.decorView.setOnApplyWindowInsetsListener { _, i ->
+            val dp = resources.displayMetrics.density
+            val l: Int; val t: Int; val r: Int; var b: Int; var typing = 0
+            if (Build.VERSION.SDK_INT >= 30) {
+                val x = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                l = x.left; t = x.top; r = x.right; b = x.bottom
+                typing = i.getInsets(WindowInsets.Type.ime()).bottom
+            } else {
+                l = i.systemWindowInsetLeft; t = i.systemWindowInsetTop; r = i.systemWindowInsetRight; b = i.systemWindowInsetBottom
+                if (b > 120 * dp) typing = b
+            }
+            if (typing > 0) b = 0 // the page ends at the keyboard
+            (web.parent as View).setPadding(l, 0, r, typing)
+            bars = "${(t / dp).toInt()},${(b / dp).toInt()}"
+            web.evaluateJavascript("window.dimtsBars&&dimtsBars('$bars')", null)
+            if (Build.VERSION.SDK_INT >= 30) WindowInsets.CONSUMED else i.consumeSystemWindowInsets()
         }
     }
+    /** Dark or white clock and icons, whichever can be read on what the page shows there. */
+    @Suppress("DEPRECATION")
+    fun barIcons(dark: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) both else 0, both)
+        } else window.decorView.systemUiVisibility = UNDER_BARS or
+            (if (dark) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0) else 0)
+    }
+
+    /** One step back on the page. On the first screen the page answers false only when Back was pressed twice. */
+    private fun goBack() = web.evaluateJavascript("window.dimtsBack?dimtsBack():false") { if (it != "true") finish() }
 
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
@@ -186,6 +227,6 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) }
     @Deprecated("the only way without a library")
-    override fun onBackPressed() { if (web.canGoBack()) web.goBack() else @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun onBackPressed() = goBack()
     override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
 }

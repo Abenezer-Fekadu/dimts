@@ -1,3 +1,5 @@
+import { addTask, tasks, tick, week } from "../src/text/tasks";
+import { sparse } from "../src/jobs";
 import { describe, expect, it } from "vitest";
 import om from "../src/lang/om.json";
 import ti from "../src/lang/ti.json";
@@ -140,4 +142,23 @@ describe("Translation", () => {
     expect(cut("word ".repeat(300).trim(), 100).join(" ")).toBe("word ".repeat(300).trim());
   });
   it("notices a changed original", () => { expect(mark({ words: say("a b") })).not.toBe(mark({ words: say("a c") })); });
+});
+
+describe("tasks and the week", () => {
+  const list = [{ id: "a", note: "# Plan\n- [ ] Buy **teff**\n- [x] Call\ntext" }, { id: "b" }];
+  it("gathers and ticks the right line", () => {
+    const k = tasks(list);
+    expect(k.map((x) => [x.s, x.done, x.line])).toEqual([["Buy teff", false, 1], ["Call", true, 2]]);
+    expect(tick(list[0].note!, k[0], true)).toBe("# Plan\n- [x] Buy **teff**\n- [x] Call\ntext");
+    expect(tick("# Plan\nnew line\n- [ ] Buy", k[0], true)).toBe("# Plan\nnew line\n- [ ] Buy");
+    expect(addTask("- [ ] x", " ዳቦ ግዛ። ")).toBe("- [ ] ዳቦ ግዛ\n- [ ] x");
+  });
+  it("counts words by day", () => {
+    const now = new Date(2026, 11, 30, 1), w = (n: number) => Array.from({ length: n }, () => ({ text: "a", start: 0, end: 0 }));
+    expect(week([{ created: +new Date(2026, 11, 29, 23), words: w(3) }, { created: +now, words: w(2) }, { created: +new Date(2026, 11, 20), words: w(9) }], now)).toEqual([0, 0, 0, 0, 0, 3, 2]);
+  });
+  it("knows music from talk", () => {
+    const w = (n: number) => Array.from({ length: n }, () => ({ text: "a", start: 0, end: 0 }));
+    expect([sparse(w(10), 293), sparse(w(400), 293), sparse(w(1), 8)]).toEqual([true, false, false]);
+  });
 });
