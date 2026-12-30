@@ -1,5 +1,5 @@
 /** A recognized word, seconds from the start. `join`: no space before it. "\n" / "\n\n" words are paragraph breaks. */
-export interface Word { text: string; start: number; end: number; join?: boolean }
+export interface Word { text: string; start: number; end: number; join?: boolean; /** Which person said it (src/voices). */ who?: number }
 
 export type LiveEvent =
   | { type: "commit"; words: Word[] }

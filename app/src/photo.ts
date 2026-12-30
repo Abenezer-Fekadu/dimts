@@ -1,3 +1,4 @@
+import { native } from "./engine/native";
 /** A photo small enough to keep hundreds and to send over a weak connection: 1024 dots, about 100 KB. */
 export async function shrink(file: Blob, max = 1024): Promise<string> {
   const u = URL.createObjectURL(file), i = new Image();
@@ -17,4 +18,4 @@ export const bytes = (data: string) => Uint8Array.from(atob(data.slice(data.inde
 export const here = () => new Promise<string>((ok, no) => navigator.geolocation
   ? navigator.geolocation.getCurrentPosition(({ coords: c }) => ok(`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (±${Math.round(c.accuracy)} m)`), (e) => no(new Error(e.code === 1 ? "placeNo" : "placeNone")), { enableHighAccuracy: true, timeout: 45000, maximumAge: 20000 })
   : no(new Error("placeNone")));
-export const mapOf = (s: string) => { const m = s.match(/^(-?[\d.]+), (-?[\d.]+)/); return m ? `https://www.openstreetmap.org/?mlat=${m[1]}&mlon=${m[2]}#map=17/${m[1]}/${m[2]}` : undefined; };
+export const mapOf = (s: string) => { const m = s.match(/^(-?[\d.]+), (-?[\d.]+)/); /* the phone's own map app has maps without internet */ return m ? native ? `geo:${m[1]},${m[2]}?q=${m[1]},${m[2]}` : `https://www.openstreetmap.org/?mlat=${m[1]}&mlon=${m[2]}#map=17/${m[1]}/${m[2]}` : undefined; };

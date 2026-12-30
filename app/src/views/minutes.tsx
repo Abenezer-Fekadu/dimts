@@ -11,6 +11,7 @@ import { set, state, useApp } from "../state";
 import { leave, replace } from "../nav";
 import { LangButton, Page, Seg } from "../ui";
 import { Answer } from "./forms";
+import { nameOf, persons } from "./voices";
 import { Locked } from "./private";
 
 const EMPTY: Minutes = { title: "", day: "", place: "", present: "", topics: "", decided: "", todo: "", next: "" };
@@ -20,9 +21,11 @@ export function MinutesView({ id }: { id?: string }) {
   const [lang, setLang] = useState<LetterLang>(prefs.ui === "am" || prefs.lang === "am" ? "am" : "en"), [found, setFound] = useState(false);
   useEffect(() => { if (id) get<Item>("items", id).then((i) => {
     if (!i) { leave("library"); return; }
-    const f = findings(segments(i.words).map((s) => s.text));
+    const named = i.names?.some(Boolean), who = persons(i).map((p) => i.names?.[p]?.trim()).filter(Boolean);
+    // with names, "I will bring it" says who
+    const f = findings(segments(i.words).map((s) => (named && s.who !== undefined ? nameOf(i, s.who) + ": " : "") + s.text));
     setItem(i); setLang(i.lang === "am" ? "am" : "en"); setFound(f.decided.length + f.todo.length > 0);
-    setV({ ...EMPTY, title: i.title, day: new Date(i.created).toLocaleDateString("sv"), topics: f.topics.join("\n"), decided: f.decided.join("\n"), todo: f.todo.join("\n") });
+    setV({ ...EMPTY, title: i.title, present: [...new Set(who)].join("\n"), day: new Date(i.created).toLocaleDateString("sv"), topics: f.topics.join("\n"), decided: f.decided.join("\n"), todo: f.todo.join("\n") });
   }); }, [id]);
   if (id && !item) return null;
   if (item && !shown(item)) return <Locked />;
@@ -36,7 +39,7 @@ export function MinutesView({ id }: { id?: string }) {
     replace("item/" + n);
   };
   return (
-    <Page title={t("minutes")} sub={item?.title} up={id ? "item/" + id : "forms"} tone="file" action={<LangButton busy={state.listening} />}>
+    <Page title={t("minutes")} sub={item?.title} up={id ? "item/" + id : "tools"} tone="record" action={<LangButton busy={state.listening} />}>
       <p class="meta">{t(!id ? "minutesSub" : found ? "minutesFound" : "minutesNot")}</p>
       <div class="set"><strong>{t("letterIn")}</strong><Seg label={t("letterIn")} value={lang} set={setLang} of={[["am", "አማርኛ"], ["en", "English"]]} /></div>
       <div class="answers">{FIELDS.map(([k, type, lines], n) => <Answer key={k} k={n} lines={lines} f={{ id: "m-" + k, label: t(LABEL[k]), type }} value={v[k]} set={(s) => setV((o) => ({ ...o, [k]: s }))} />)}</div>

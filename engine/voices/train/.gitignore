@@ -1,0 +1,8 @@
+set/
+sc/
+splits/
+fl/
+dia/
+*.pt
+*.pt.all
+__pycache__/

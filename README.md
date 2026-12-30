@@ -17,6 +17,8 @@ running on the user's own device: no server, no account, no cost per minute.
 - **Voice notes and videos** shared from Telegram or WhatsApp become text, notes and SRT/VTT subtitles.
 - **Translate** a text into 17 languages, Afaan Oromo, Tigrinya and Somali among them, when there is internet.
 - **Live captions** in large letters, **forms** filled in by voice with results at a glance and Excel export, search across everything said.
+- **Money notebook**: say "sold 3 kilos of coffee, 900 birr" or "Dawit owes me 200" (or the same in Amharic), and see the day's totals and who owes whom.
+- **Who said what**: the people in a recording are told apart on the device, and named in the text, subtitles and minutes.
 - **Songs**: music is noticed, and listened to again for the words.
 - **Reminders** set by voice, in the Ethiopian or the international calendar and clock; they ring with the app closed on Android.
 - **Learns** the names and places you correct.
@@ -78,12 +80,14 @@ app/                 the interface, one code base for every platform (Preact, Ty
   src/engine/        engine.ts picks a backend: worker.ts (WebAssembly) or native.ts (Android)
   src/store/         catalog.ts (languages), packs.ts (download, resume, install from file), db.ts (IndexedDB)
   src/text/          Amharic search, numbers and key sentences; subtitles; Markdown notes
+  src/voices/        who said what: listens, groups, puts the people on the words
   src/lang/          Afaan Oromo and Tigrinya; English and Amharic are in i18n.ts
   public/sw.js       offline use, receiving shared files
 android/             Android shell: pages, share sheet, VoiceKeyboard.kt
 engine/tinyasr/      the library, unmodified, from commit c2e03f2
 engine/jni/          its Android binding
 engine/web/          its browser build (build.sh, needs nightly Rust)
+engine/voices/       the small voice model (weights inside, trained here) and how it was made
 tools/pack.py        makes language packs; make-pack.sh rebuilds both from upstream
 ```
 

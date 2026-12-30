@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { items, get, parts, put, removeItem, type Item } from "../store/db";
 import { cancelJob, dropAudio, importFile, rewrite } from "../jobs";
@@ -8,7 +9,7 @@ import { back, leave, openSheet, push, sheet, useSheet } from "../nav";
 import { langName } from "../store/catalog";
 import { keySentences, matches } from "../text/amharic";
 import { cues, DEFAULTS, short, srt, transcript, vtt, type CueOptions } from "../text/subtitles";
-import { isBreak, join, retime, segments, type Segment } from "../text/words";
+import { dialogue, isBreak, join, retime, segments, type Segment } from "../text/words";
 import { bells, toHtml, toPage, toText } from "../text/markdown";
 import { around, makeNote, oneFix, swap } from "../text/note";
 import { Editor, type EditorApi } from "../editor";
@@ -22,6 +23,7 @@ import { pieces } from "../text/study";
 import { Locked, setLocked } from "./private";
 import { toPdf } from "../text/pdf";
 import { corrections } from "../text/learn";
+import { askWho, fromItem, nameOf, persons, WhoSheet } from "./voices";
 import { levels, wav } from "../audio/adpcm";
 
 export const ACCEPT = "audio/*,video/*,.ogg,.oga,.opus,.m4a,.mp3,.wav,.webm,.mkv,.mov,.mp4,.aac,.flac";
@@ -44,12 +46,12 @@ const KIND = { dictation: "kDictation", recording: "kRecording", import: "kImpor
 const TONE: Record<Item["kind"], Tone> = { dictation: "dictate", recording: "record", import: "file" }, ICON = { dictation: "words", recording: "mic", import: "file" };
 const pct = (j: { sec: number; dur: number }) => Math.min(99, Math.round((100 * j.sec) / (j.dur || 1)));
 
-export function Row({ i, found, q, picked, pick }: { i: Item; found?: { start: number; text: string }; q?: string; /** While choosing several: is this one of them? */ picked?: boolean; pick?: () => void }) {
+export function Row({ i, to, found, q, picked, pick }: { i: Item; /** Another page than its own. */ to?: string; found?: { start: number; text: string }; q?: string; /** While choosing several: is this one of them? */ picked?: boolean; pick?: () => void }) {
   const job = useApp().jobs[i.id];
   const secret = !shown(i);
   const text = secret ? "" : found ? (q ? around(found.text, q) : found.text) : join(i.words.slice(0, 40)).replace(/\s+/g, " ");
   return (
-    <a class={"item" + (picked ? " picked" : "")} data-tone={TONE[i.kind]} href={"#/item/" + i.id + (found && i.dur ? "/" + found.start : "")} role={picked === undefined ? undefined : "checkbox"} aria-checked={picked}
+    <a class={"item" + (picked ? " picked" : "")} data-tone={TONE[i.kind]} href={to ? "#/" + to : "#/item/" + i.id + (found && i.dur ? "/" + found.start : "")} role={picked === undefined ? undefined : "checkbox"} aria-checked={picked}
       onClick={(e) => { if (picked !== undefined) { e.preventDefault(); pick?.(); } }} onContextMenu={(e) => { if (pick) { e.preventDefault(); if (!picked) pick(); } }}>
       <span class="disc"><Icon n={picked ? "check" : secret ? "lock" : ICON[i.kind]} s={22} /></span>
       <span class="what">
@@ -146,8 +148,8 @@ function Player({ url, loud, item, audio, now, setNow, tick, free }: { /** While
 }
 
 const SIZES: Record<"tall" | "wide", CueOptions> = { tall: { lineChars: 18, lines: 2, maxSec: 3.5 }, wide: { ...DEFAULTS, lineChars: 38 } };
-function Subtitles({ item, now, play, out }: { item: Item; now: number; play: (s: number) => void; out: (ext: string, text: string, type?: string) => void }) {
-  const [size, setSize] = useState<"tall" | "wide">("tall"), list = useMemo(() => cues(item.words, SIZES[size]), [item.words, size]);
+function Subtitles({ item, name: who, now, play, out }: { item: Item; name: (who: number) => string; now: number; play: (s: number) => void; out: (ext: string, text: string, type?: string) => void }) {
+  const [size, setSize] = useState<"tall" | "wide">("tall"), list = useMemo(() => cues(item.words, { ...SIZES[size], name: who }), [item.words, item.names, size]);
   const cur = list.find((c) => now >= c.start && now < c.end) ?? list.find((c) => c.start >= now) ?? list[0];
   if (!list.length) return <p class="meta">{t("noSpeech")}</p>;
   return (
@@ -167,7 +169,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   // in another language it is the same recording with other words
   const tr = to ? kept?.tr?.[to] : undefined, item = useMemo(() => (kept && tr ? { ...kept, words: tr.words, note: tr.note, title: tr.title || kept.title } : kept), [kept, tr]);
   const [url, setUrl] = useState(""), [loud, setLoud] = useState<number[]>([]);
-  const [now, setNow] = useState(-1), [only, setOnly] = useState(false), [editing, setEditing] = useState(-1), [view, setView] = useState<View>("text");
+  const [asked, setAsked] = useState<[number, number] | null>(null), [now, setNow] = useState(-1), [only, setOnly] = useState(false), [editing, setEditing] = useState(-1), [view, setView] = useState<View>("text");
   const audio = useRef<HTMLAudioElement | null>(null), api = useRef<EditorApi | null>(null), menu = useSheet("menu"), out = useSheet("share"), fresh = useRef(kept);
   fresh.current = kept;
   useEffect(() => { let on = true; get<Item>("items", id).then((i) => { if (on) { if (i) setItem(i); else leave("library"); } }); return () => { on = false; }; }, [id, library]);
@@ -209,8 +211,10 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     if (next && s > parted[0][0]) audio.current!.currentTime = next[0]; else { audio.current!.pause(); setOnly(false); }
   };
   const playMarks = () => { const a = audio.current; if (!a) return; if (only) { a.pause(); setOnly(false); return; } setOnly(true); a.currentTime = parted[0][0]; setNow(parted[0][0]); a.play().catch(() => {}); };
-  const name = item.title || t(KIND[item.kind]), sound = item.dur > 0, plain = join(item.words);
-  const make = () => makeNote({ title: name, when: day(item.created) + (sound ? " · " + short(item.dur) : ""), segs, keys, marks: item.marks, words: { marks: t("marks"), keys: t("keyPoints"), text: t("transcript") } });
+  const name = item.title || t(KIND[item.kind]), sound = item.dur > 0, who = (p: number) => nameOf(kept, p), several = persons(item).length > 1;
+  // told apart: every way out of the app has the names
+  const told = several ? dialogue(segs, who) : segs, plain = several ? transcript(told, false) : join(item.words);
+  const make = () => makeNote({ title: name, when: day(item.created) + (sound ? " · " + short(item.dur) : ""), segs: told, keys, marks: item.marks, words: { marks: t("marks"), keys: t("keyPoints"), text: t("transcript") } });
   const md = item.note ?? (sound ? make() : plain.replace(/\n+/g, "\n\n"));
   /** What "share" and "copy" mean depends on what is on the screen. */
   const page = view === "note" || !sound;
@@ -219,7 +223,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
     if (!await ask({ text: t("sureDelete"), more: t("sureDeleteSub"), yes: t("delete"), danger: true })) return;
     cancelJob(id); await leave("library"); await removeItem(id); await dropAudio(id); set({ library: state.library + 1 });
   };
-  const redo = (lang: string, song = kept.song) => { setNow(-1); setTo(""); rewrite({ ...kept, lang, song, tr: undefined }); };
+  const redo = (lang: string, song = kept.song) => { setNow(-1); setTo(""); rewrite({ ...kept, lang, song, tr: undefined, names: undefined }); };
   const translate = async (code: string) => {
     if (busy >= 0) return;
     setBusy(0);
@@ -252,33 +256,36 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
         {tr && tr.of !== mark(kept) && <p class="nonet">{t("trStale")}<button type="button" class="small" disabled={!state.net || busy >= 0} onClick={() => translate(to)}>{t("trAgain")}</button></p>}
         <Offline />
       </div>}
+      {item.done && !job && sound && !item.song && segs.length > 1 && view === "text" && <div class="nexts" role="group" aria-label={t("nextStep")}>
+        <button type="button" onClick={() => { fromItem(id); push("who/" + id); }}><Icon n="voices" s={20} />{t("whoSaid")}</button>
+        <button type="button" onClick={() => push("minutes/" + id)}><Icon n="people" s={20} />{t("minutes")}</button>
+        <button type="button" onClick={() => push("study/" + id)}><Icon n="cards" s={20} />{t("study")}</button></div>}
       {page ? (job && sound ? null : <>
         <Editor key={id + view + to + (tr?.of ?? "")} value={md} onChange={note} hint={t("noteHint")} label={t("note")} api={api}>
           {sound && <button type="button" onClick={again} title={t("noteAgainYes")} aria-label={t("noteAgainYes")}><Icon n="spark" s={21} /></button>}</Editor></>)
-        : view === "subs" ? <Subtitles item={item} now={now} play={play} out={file} />
+        : view === "subs" ? <Subtitles item={item} name={who} now={now} play={play} out={file} />
           : <div class="read">
             {(keys.length > 0 || !!item.marks?.length) && <aside>
               {!!item.marks?.length && <div class="points marks"><h2>{t("marks")}</h2>{url && <button type="button" class="small" aria-pressed={only} onClick={playMarks}><Icon n={only ? "pause" : "play"} s={17} />{t(only ? "marksStop" : "marksPlay")}</button>}<ul>{item.marks.map((m) => { const k = segs.reduce((b, s, j) => (s.start <= m + 0.5 ? j : b), 0); return segs[k] && <li key={m}><button type="button" onClick={() => { play(segs[k].start); show(k); }}><b>{short(m)}</b>{segs[k].text}</button></li>; })}</ul></div>}
-              {keys.length > 0 && <div class="points"><h2>{t("keyPoints")}</h2><ul>{keys.map((k) => <li key={k}><button type="button" onClick={() => { play(segs[k].start); show(k); }}>{segs[k].text}</button></li>)}</ul><p class="meta">{t("keyNote")}</p><a class="btn small" href={"#/study/" + id}><Icon n="cards" s={18} />{t("study")}</a></div>}
+              {keys.length > 0 && <div class="points"><h2>{t("keyPoints")}</h2><ul>{keys.map((k) => <li key={k}><button type="button" onClick={() => { play(segs[k].start); show(k); }}>{segs[k].text}</button></li>)}</ul><p class="meta">{t("keyNote")}</p></div>}
             </aside>}
             <div class="text">
               {item.done && !segs.length ? <Empty art="record" title={t("noSpeech")} text={t("noSpeechSub")} /> : url && <p class="meta">{item.song && t("songNote") + " "}{t("tapToHear")}</p>}
               {segs.map((s, k) => editing === k
                 ? <form class="seg edit" key={k} onSubmit={(e) => { e.preventDefault(); edit(k, (e.currentTarget.elements[0] as HTMLTextAreaElement).value); }}><textarea autoFocus rows={3} defaultValue={s.text} aria-label={t("edit")} />
                   <div class="row"><button type="submit" class="main">{t("done")}</button><button type="button" onClick={() => setEditing(-1)}>{t("cancel")}</button></div></form>
-                : <div id={"s" + k} key={k} class={"seg" + (s.para ? " para" : "") + (now >= s.start && now < (segs[k + 1]?.start ?? s.end + 0.3) ? " now" : "")}>
+                : <Fragment key={k}>{several && s.who !== undefined && segs[k - 1]?.who !== s.who && <button type="button" class="turn" data-who={s.who % 6} disabled={!!tr} onClick={() => { setAsked([s.from, s.to]); askWho(); }}><i />{who(s.who)}</button>}<div id={"s" + k} class={"seg" + (s.para && !several ? " para" : "") + (now >= s.start && now < (segs[k + 1]?.start ?? s.end + 0.3) ? " now" : "")}>
                   <button type="button" class="line" disabled={!url} onClick={() => play(s.start)}><b>{short(s.start)}</b><span>{now >= s.start && now < s.end + 0.3
                     ? item.words.slice(s.from, s.to).filter((w) => !isBreak(w)).map((w, j, all) => [j && !w.join ? " " : "", <span key={j} class={now < w.start ? "" : now < (all[j + 1]?.start ?? Infinity) ? "said here" : "said"}>{w.text}</span>]) : s.text}</span></button>
                   {!job && <button type="button" class="icon" aria-label={t("edit")} onClick={() => setEditing(k)}><Icon n="pen" s={18} /></button>}
-                </div>)}
+                </div></Fragment>)}
             </div>
           </div>}
       {url && <Player url={url} loud={loud} item={item} audio={audio} now={now} setNow={setNow} tick={tick} free={() => setOnly(false)} />}
 
       <Sheet name="menu" title={name}>
         <Act icon="pin" onClick={() => save({ pinned: !item.pinned })}>{t(item.pinned ? "unpin" : "pin")}</Act>
-        {item.done && !job && plain && <Act icon="cards" sub={t("studySub")} onClick={() => push("study/" + id)}>{t("study")}</Act>}
-        {item.done && !job && sound && plain && <Act icon="people" sub={t("minutesOf")} onClick={() => push("minutes/" + id)}>{t("minutes")}</Act>}
+        {item.done && !job && !sound && plain && <Act icon="cards" sub={t("studySub")} onClick={() => push("study/" + id)}>{t("study")}</Act>}
         <Act icon="folder" sub={item.folder} onClick={() => openSheet("folder")}>{t("folderMove")}</Act>
         <Act icon="lock" sub={item.locked ? undefined : t("privateSub")} onClick={() => setLocked([fresh.current!], !item.locked, async (i) => save({ locked: i.locked }))}>{t(item.locked ? "privateUndo" : "privateMake")}</Act>
         {url && !job && spoken().map((l) => <Act key={l.code} icon="swap" sub={t("againSub")} onClick={() => redo(l.code)}>{t("againIn", { n: l.name })}</Act>)}
@@ -286,6 +293,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
         {tr && <Act icon="x" onClick={drop}>{t("trRemove")}</Act>}
         <Act icon="trash" danger onClick={remove}>{t("delete")}</Act>
       </Sheet>
+      <WhoSheet item={kept} at={asked} save={save} />
       <FolderSheet all={folders(last ?? [])} now={kept.folder} pick={async (f) => { save({ folder: f || undefined }); if (f && !state.prefs.folders.includes(f)) setPrefs({ folders: [...state.prefs.folders, f] }); toast(t("saved")); }} />
       <Sheet name="translate" title={t("translateTo")}><Offline /><Into from={kept.lang} value={to} onPick={async (c) => { await back(); if (kept.tr?.[c]?.of === mark(kept)) setTo(c); else translate(c); }} /><Note /></Sheet>
       <Sheet name="share" title={t("share")}>
@@ -296,7 +304,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
         <Act icon="words" sub=".md" onClick={() => file(".md", md, "text/markdown")}>{t("fileMd")}</Act>
         <Act icon="file" sub=".html" onClick={() => file(".html", toPage(md, name, tr ? to : item.lang), "text/html")}>{t("filePage")}</Act>
         <Act icon="list" sub=".txt" onClick={() => file(".txt", page ? toText(md) : plain)}>{t("plainText")}</Act>
-        {sound && <Act icon="play" sub=".txt" onClick={() => file(".txt", transcript(segs, true))}>{t("withTimes")}</Act>}
+        {sound && <Act icon="play" sub=".txt" onClick={() => file(".txt", transcript(told, true))}>{t("withTimes")}</Act>}
       </Sheet>
     </Page>
   );

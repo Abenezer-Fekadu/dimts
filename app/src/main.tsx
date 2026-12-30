@@ -13,8 +13,11 @@ import { TASKS, Todo, Week } from "./views/home";
 import { startLock } from "./lock";
 import { PinSheet } from "./views/private";
 import { MinutesView } from "./views/minutes";
+import { Voices } from "./views/voices";
 import { Study } from "./views/study";
-import { LetterView } from "./views/letters";
+import { Letters, LetterView } from "./views/letters";
+import { MoneyView } from "./views/money";
+import { Pick, Tools } from "./views/tools";
 import { FormEdit, Forms, FormView } from "./views/forms";
 import { KeyboardPage, Notes, Settings, UpdateCard, useKeyboard, WhatsNew } from "./views/settings";
 import { Setup, Tour } from "./views/tour";
@@ -28,9 +31,9 @@ const Art = {
   record: <svg viewBox="0 0 120 90"><circle cx="84" cy="52" r="46" opacity=".25" /><circle cx="84" cy="52" r="30" opacity=".45" /><circle cx="84" cy="52" r="14" /></svg>,
   file: <svg viewBox="0 0 120 90"><path d="M22 20h92v46H46L30 82V66h-8z" opacity=".3" /><path d="M36 43l6-6 6 6-6 6zM52 43l6-14 6 14-6 14zM68 43l6-9 6 9-6 9zM84 43l6-17 6 17-6 17z" /></svg>,
   captions: <svg viewBox="0 0 120 90"><path d="M14 14h100v62H14z" opacity=".25" /><path d="M26 34h52v9H26zM84 34h18v9H84zM26 52h24v9H26zM56 52h46v9H56z" /></svg>,
-  forms: <svg viewBox="0 0 120 90"><path d="M44 6h66v90H44z" opacity=".3" /><path d="M54 22l5 5 9-10 4 4-13 14-9-9zM54 48l5 5 9-10 4 4-13 14-9-9zM80 22h22v7H80zM80 48h22v7H80zM54 72h48v7H54z" /></svg>,
+  money: <svg viewBox="0 0 120 90"><circle cx="86" cy="50" r="40" opacity=".28" /><circle cx="86" cy="50" r="29" opacity=".4" /><path d="M86 30l20 20-20 20-20-20z" /></svg>,
 };
-const Card = ({ n, to }: { n: "record" | "captions" | "forms"; to: string }) => <a class="card" data-tone={n} href={"#/" + to}>{Art[n]}<strong>{t(n)}</strong><small>{t((n + "Sub") as Key)}</small></a>;
+const Card = ({ n, to }: { n: "record" | "captions" | "money"; to: string }) => <a class="card" data-tone={n} href={"#/" + to}>{Art[n]}<strong>{t(n)}</strong><small>{t((n + "Sub") as Key)}</small></a>;
 
 /** Android, until the voice keyboard is allowed. */
 const KeyboardCard = () => useKeyboard() === "off" ? <a class="anyapp" href="#/keyboard"><span class="disc"><Icon n="keyboard" s={22} /></span><span><strong>{t("keyboardHome")}</strong><small>{t("keyboardHomeSub")}</small></span><Icon n="next" s={20} /></a> : null;
@@ -50,8 +53,8 @@ function Home() {
         <div class="cards">
           <Card n="record" to="record" />
           <FileButton class="card tone-file" accept={ACCEPT} onFiles={open}>{Art.file}<strong>{t("import")}</strong><small>{t("importSub")}</small></FileButton>
+          <Card n="money" to="money" />
           <Card n="captions" to="captions" />
-          <Card n="forms" to="forms" />
         </div>
         <KeyboardCard />
         {list && <Todo list={list} />}
@@ -62,8 +65,8 @@ function Home() {
   );
 }
 
-const TABS = [["home", "home", ""], ["library", "list", "library"], ["forms", "form", "forms"], ["settings", "gear", "settings"]] as const;
-const OF: Record<string, string> = { "": "home", item: "library", form: "forms", letter: "forms", study: "library", minutes: "forms", new: "settings", keyboard: "settings", tour: "settings" };
+const TABS = [["home", "home", ""], ["library", "list", "library"], ["tools", "tools", "tools"], ["settings", "gear", "settings"]] as const;
+const OF: Record<string, string> = { "": "home", item: "library", tools: "tools", money: "tools", forms: "tools", form: "tools", letters: "tools", letter: "tools", study: "tools", who: "tools", minutes: "tools", new: "settings", keyboard: "settings", tour: "settings" };
 function Nav({ page }: { page: string }) {
   const at = OF[page] ?? page;
   const Tab = ({ k }: { k: number }) => { const [name, icon, to] = TABS[k]; return <button type="button" aria-current={at === name ? "page" : undefined} onClick={() => tab(to)}><span><Icon n={icon} /></span>{t(name)}</button>; };
@@ -93,7 +96,7 @@ function LearnCard() {
     <div class="row end"><button type="button" class="small quiet" onClick={next}>{t("learnNo")}</button><button type="button" class="small main" onClick={() => { remember(f); next(); }}>{t("learnYes")}</button></div></div>;
 }
 
-const TONES: Record<string, Tone> = { dictate: "dictate", record: "record", captions: "captions", forms: "forms", form: "forms" };
+const TONES: Record<string, Tone> = { dictate: "dictate", record: "record", captions: "captions", forms: "forms", form: "forms", money: "dictate" };
 function App() {
   const { packs, toast, prefs } = useApp(), [page, a, b] = useRoute();
   useEffect(() => { installed().then(setPacks, () => setPacks([])); }, []);
@@ -120,14 +123,14 @@ function App() {
     return () => dark.removeEventListener("change", f);
   }, [page, prefs.theme, prefs.capColor, !packs?.length]);
   if (!packs) return null;
-  const top = ["", "library", "forms", "settings"].includes(page);
+  const top = ["", "library", "tools", "settings"].includes(page);
   return (
     <>
       {!packs.length ? <Setup /> : <div class={"app" + (top ? "" : " deep") + (page === "captions" ? " full" : "")} data-tone={TONES[page]}>
         <Nav page={page} />
         {page === "dictate" ? <Dictate mode={a} /> : page === "record" ? <Record /> : page === "captions" ? <Captions /> : page === "library" ? <Library />
-          : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
-            : page === "letter" ? <LetterView key={a} id={a} /> : page === "study" ? <Study key={a} id={a} /> : page === "minutes" ? <MinutesView key={a ?? "new"} id={a || undefined} /> : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
+          : page === "item" ? <ItemView key={a} id={a} at={b} /> : page === "tools" ? <Tools /> : page === "money" ? <MoneyView key={a} who={a} /> : page === "letters" ? <Letters /> : page === "forms" ? <Forms /> : page === "form" ? (a === "new" ? <FormEdit key="new" /> : b === "edit" ? <FormEdit key={a} id={a} /> : <FormView key={a} id={a} />)
+            : page === "letter" ? <LetterView key={a} id={a} /> : page === "study" ? (a ? <Study key={a} id={a} /> : <Pick tool="study" />) : page === "who" ? (a ? <Voices key={a} id={a} /> : <Pick tool="who" />) : page === "minutes" ? <MinutesView key={a ?? "new"} id={a || undefined} /> : page === "settings" ? <Settings /> : page === "new" ? <WhatsNew /> : page === "keyboard" ? <KeyboardPage /> : page === "tour" ? <Tour /> : <Home />}
         <PinSheet /><LangSheet /><News /><LearnCard />
       </div>}
       <Ask />

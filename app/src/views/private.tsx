@@ -4,6 +4,7 @@ import { items, removeItem, type Item } from "../store/db";
 import { t } from "../i18n";
 import { set, setPrefs, state, toast } from "../state";
 import { finger, rightPin, setPin, unlock, wait } from "../lock";
+import { dropDeals } from "../store/money";
 import { ask, Icon, Page, Sheet } from "../ui";
 import { back, useSheet } from "../nav";
 
@@ -45,7 +46,8 @@ export function PinSheet() {
     if (!await ask({ text: t("pinReset"), more: t("pinResetSub"), yes: t("pinResetYes"), danger: true })) return;
     for (const i of await items()) if (i.locked) await removeItem(i.id);
     localStorage.removeItem("dimts-tries");
-    setPrefs({ pin: undefined });
+    if (state.prefs.moneyLock) await dropDeals();
+    setPrefs({ pin: undefined, moneyLock: false });
     set({ library: state.library + 1 });
   };
   return (
@@ -61,9 +63,9 @@ export function PinSheet() {
 }
 
 /** In place of a private text, until it is opened. */
-export function Locked() {
+export function Locked({ up = "library" }: { up?: string }) {
   useEffect(() => { unlock(); }, []);
-  return <Page title={t("private")} up="library"><div class="empty"><span class="disc"><Icon n="lock" /></span><h2>{t("private")}</h2><p>{t("privateSub")}</p><button type="button" class="main big" onClick={() => unlock()}>{t("privateOpen")}</button></div></Page>;
+  return <Page title={t("private")} up={up}><div class="empty"><span class="disc"><Icon n="lock" /></span><h2>{t("private")}</h2><p>{t("privateSub")}</p><button type="button" class="main big" onClick={() => unlock()}>{t("privateOpen")}</button></div></Page>;
 }
 
 /** Everything that decides who sees an item. */

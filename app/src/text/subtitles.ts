@@ -3,7 +3,7 @@ import { isBreak, join } from "./words";
 
 export interface Cue { start: number; end: number; text: string }
 
-export interface CueOptions { lineChars: number; lines: number; maxSec: number }
+export interface CueOptions { lineChars: number; lines: number; maxSec: number; /** Names of the people, said once at each change. */ name?: (who: number) => string }
 export const DEFAULTS: CueOptions = { lineChars: 32, lines: 2, maxSec: 6 };
 
 function wrap(words: string[], width: number): string[] {
@@ -19,17 +19,21 @@ function wrap(words: string[], width: number): string[] {
 /** Words into readable cues: broken at sentence ends and pauses, short enough to read, never overlapping. */
 export function cues(all: Word[], o: CueOptions = DEFAULTS): Cue[] {
   const words = all.filter((w) => !isBreak(w)), out: Cue[] = [];
-  let cur: Word[] = [];
+  let cur: Word[] = [], last = words[0]?.who;
+  const several = !!o.name && new Set(words.map((w) => w.who)).size > 1;
+  /** With the name in front where someone else begins, and at the very start. */
+  const text = (c: Word[]) => { const who = c[0].who; return (several && who !== undefined && (who !== last || !out.length) ? o.name!(who) + ": " : "") + join(c); };
   const flush = () => {
     if (!cur.length) return;
-    out.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: wrap(join(cur).split(" "), o.lineChars).join("\n") });
+    out.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: wrap(text(cur).split(" "), o.lineChars).join("\n") });
+    last = cur[0].who;
     cur = [];
   };
   for (const w of words) {
     if (cur.length) {
-      const last = cur[cur.length - 1];
-      const lines = wrap(join([...cur, w]).split(" "), o.lineChars).length;
-      if (lines > o.lines || w.end - cur[0].start > o.maxSec || w.start - last.end > 0.7 || /[።፧?!.]$/.test(last.text)) flush();
+      const prev = cur[cur.length - 1];
+      const lines = wrap(text([...cur, w]).split(" "), o.lineChars).length;
+      if (lines > o.lines || w.end - cur[0].start > o.maxSec || w.start - prev.end > 0.7 || w.who !== prev.who || /[።፧?!.]$/.test(prev.text)) flush();
     }
     cur.push(w);
   }

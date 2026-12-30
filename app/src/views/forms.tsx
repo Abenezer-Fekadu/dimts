@@ -1,15 +1,16 @@
 import { useEffect, useState } from "preact/hooks";
 import { all, del, get, put, uid, type Entry, type Field, type Form } from "../store/db";
-import { Act, ask, Empty, FileButton, giveFile, Icon, LangButton, MicButton, Page, Sheet, Status, textFile, useListen, type Tone } from "../ui";
+import { native } from "../engine/native";
+import { Act, ask, copyText, Empty, FileButton, giveFile, Icon, LangButton, MicButton, Page, Sheet, Status, textFile, useListen, type Tone } from "../ui";
 import { day, explain, pick, t } from "../i18n";
 import { setPrefs, state, toast } from "../state";
 import { back, leave, openSheet, push, replace, useSheet } from "../nav";
 import { summary } from "../text/summary";
 import { closest, parseNumber } from "../text/amharic";
+import { understand } from "../text/money";
 import { join } from "../text/words";
 import { csv } from "../text/csv";
 import { parseWhen } from "../text/when";
-import { Letters } from "./letters";
 import { addForm, formFile, PHOTO } from "../store/formfile";
 import { bytes, here, mapOf, shrink } from "../photo";
 import { zip } from "../text/zip";
@@ -65,14 +66,13 @@ export function Forms() {
   // an example that is in use already is among the person's own forms
   const rest = TEMPLATES.filter((x) => !list?.some(({ f }) => origin(f) === x));
   return (
-    <Page title={t("forms")} wide tone="forms" action={list?.length ? <a class="btn main" href="#/form/new"><Icon n="plus" s={20} />{t("newForm")}</a> : undefined}>
+    <Page title={t("forms")} up="tools" wide tone="forms" action={list?.length ? <a class="btn main" href="#/form/new"><Icon n="plus" s={20} />{t("newForm")}</a> : undefined}>
       {list && !list.length && <Empty art="forms" title={t("formsTitle")} text={t("emptyForms")}><a class="btn main" href="#/form/new">{t("newForm")}</a></Empty>}
       {!!list?.length && <section><h2>{t("yourForms")}</h2><div class="list">{list.map(({ f: x, n, last }) => { const o = origin(x); return (
         <a class="item own" key={x.id} data-tone={o?.tone ?? "forms"} href={"#/form/" + x.id}><span class="disc"><Icon n={o?.icon ?? "form"} s={22} /></span>
           <span class="what"><strong>{x.name}</strong><small>{t("entries", { n })}{last > 0 && " · " + t("lastEntry", { t: day(last, false) })}</small></span>
           <span class="fill"><Icon n="mic" s={17} />{t("fillIn")}</span></a>); })}</div></section>}
       {list && <FileButton class="btn quiet addform" onFiles={async (f) => { const id = await takeForms(f); if (id) push("form/" + id); }}><Icon n="get" s={20} />{t("formAdd")}</FileButton>}
-      {list && <Letters />}
       {list && rest.length > 0 && <section><h2>{t("templates")}</h2><p class="meta">{t("templatesSub")}</p>
         <div class="examples">{rest.map((x) => <button type="button" key={x.sub} data-tone={x.tone} onClick={() => { setPeek(x); openSheet("example"); }}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{pick(x.name)}</strong><small>{t("questions", { n: x.fields.length })}</small></span></button>)}</div></section>}
       {peek && <Sheet name="example" title={pick(peek.name)}>
@@ -131,7 +131,7 @@ export function Answer({ f: x, k, value, set: give, lines }: { f: Field; k: numb
       const said = join(w).replace(/\n+/g, " ");
       if (!said) { toast(t("noSpeech")); return; }
       if (x.type === "date") { const d = parseWhen(said); if (d) { const n = new Date(d.at); give(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`); } else toast(t("remindNot", { t: said })); }
-      else if (x.type === "number") { const n = parseNumber(said); if (n === null) toast(t("notANumber", { t: said })); else give(String(n)); }
+      else if (x.type === "number") { const n = parseNumber(said) ?? understand(said).amount; if (n === null) toast(t("notANumber", { t: said })); else give(String(n)); }
       else if (x.type === "choice") { const c = closest(said, x.options ?? []); if (c) give(c); else toast(t("notAChoice", { t: said })); }
       else give((value ? value.trimEnd() + gap : "") + (said.split(" ").length < 6 ? said.replace(/[።.]$/, "") : said));
     },
@@ -176,7 +176,7 @@ export function FormView({ id }: { id: string }) {
     const table = csv([["Time", ...(people ? ["By"] : []), ...form.fields.map((x) => x.label)], ...rows]), name = form.name.replace(/[\\/:*?"<>|\n]/g, " ");
     return giveFile(photos.length ? new File([zip([{ name: name + ".csv", data: new TextEncoder().encode(table) }, ...photos])], name + ".zip", { type: "application/zip" }) : textFile(form.name + ".csv", table, "text/csv"));
   };
-  const show = (x: Field, v?: string) => !v ? "—" : x.type === "photo" ? (PHOTO.test(v) ? <img src={v} alt={x.label} loading="lazy" /> : "—") : x.type === "place" ? <a href={mapOf(v)} target="_blank" rel="noreferrer">{v}</a> : v;
+  const show = (x: Field, v?: string) => !v ? "—" : x.type === "photo" ? (PHOTO.test(v) ? <img src={v} alt={x.label} loading="lazy" /> : "—") : x.type === "place" ? <a href={mapOf(v)} target="_blank" rel="noreferrer" onClick={(e) => { if (!native && !navigator.onLine) { e.preventDefault(); copyText(v); } }}>{v}</a> : v;
   const remove = async () => { if (await ask({ text: t("sureForm", { n: entries.length }), yes: t("delete"), danger: true })) { for (const e of entries) await del("entries", e.id); await del("forms", id); leave("forms"); } };
   return (
     <Page title={form.name} sub={t(editing ? "editEntry" : "entries", { n: entries.length })} up="forms" tone="forms" action={<><LangButton busy={state.listening} /><button type="button" class="icon" onClick={menu.show} aria-label={t("more")}><Icon n="more" /></button></>}>

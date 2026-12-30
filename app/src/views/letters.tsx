@@ -10,9 +10,8 @@ import { Icon, LangButton, Page, Seg } from "../ui";
 import { Answer } from "./forms";
 
 export const letterName = (id: string) => { const x = LETTERS.find((l) => l.id === id)!; return state.prefs.ui === "am" || state.prefs.ui === "ti" ? x.name.am : x.name.en; };
-export const Letters = () => <section><h2>{t("letters")}</h2><p class="meta">{t("lettersSub")}</p>
-  <div class="examples">{LETTERS.map((x) => <a class="btn" key={x.id} data-tone={x.tone} href={"#/letter/" + x.id}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{letterName(x.id)}</strong></span></a>)}
-    <a class="btn" data-tone="dictate" href="#/minutes"><span class="disc"><Icon n="people" s={20} /></span><span><strong>{t("minutes")}</strong></span></a></div></section>;
+export const Letters = () => <Page title={t("letters")} up="tools" wide><p class="lead">{t("lettersSub")}</p>
+  <div class="examples">{LETTERS.map((x) => <a class="btn" key={x.id} data-tone={x.tone} href={"#/letter/" + x.id}><span class="disc"><Icon n={x.icon} s={20} /></span><span><strong>{letterName(x.id)}</strong></span></a>)}</div></Page>;
 
 /** Answers by voice, then the whole letter: a page to change, share as a PDF and keep. */
 export function LetterView({ id }: { id: string }) {
@@ -29,7 +28,7 @@ export function LetterView({ id }: { id: string }) {
     replace("item/" + n);
   };
   return (
-    <Page title={letterName(letter.id)} up="forms" tone={letter.tone} action={<LangButton busy={state.listening} />}>
+    <Page title={letterName(letter.id)} up="letters" tone={letter.tone} action={<LangButton busy={state.listening} />}>
       <div class="set"><strong>{t("letterIn")}</strong><Seg label={t("letterIn")} value={lang} set={setLang} of={[["am", "አማርኛ"], ["en", "English"]]} /></div>
       <div class="bead" style={{ "--part": (100 * done) / letter.fields.length + "%" }}><i /></div>
       <div class="answers">{letter.fields.map((x, k) => <Answer key={x.id} k={k} f={{ id: x.id, label: x.name[state.prefs.ui === "am" || state.prefs.ui === "ti" ? "am" : "en"] + (x.must ? " *" : ""), type: x.type === "date" ? "date" : "text" } as Field} value={v[x.id] ?? ""} set={(s) => setV((o) => ({ ...o, [x.id]: s }))} />)}</div>

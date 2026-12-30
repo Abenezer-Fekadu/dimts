@@ -17,6 +17,7 @@ export interface Item {
   pinned?: boolean;
   /** Study cards by their sentence (src/text/study.ts). */ known?: Record<string, import("../text/study").Known>;
   folder?: string;
+  /** Names of the people who speak, by the number on their words. Empty: not named yet. */ names?: string[];
   /** Private: shown only after the PIN (src/lock.ts). */ locked?: boolean;
   /** Heard as music: chosen by the person, or found by itself. */ song?: boolean;
   /** Moments marked while recording, in seconds. */
