@@ -1,5 +1,33 @@
 [
  {
+  "version": "0.2.3",
+  "date": "2026-12-30",
+  "title": {
+   "en": "No more doubled text",
+   "am": "ጽሑፍ ሁለት ጊዜ አይጻፍም",
+   "om": "Barreeffamni si'a lama hin barreeffamu",
+   "ti": "ጽሑፍ ክልተ ግዜ ኣይጽሓፍን"
+  },
+  "notes": {
+   "en": [
+    "After dictating, the text was sometimes **written twice**. Fixed.",
+    "The app is also on the web, for iPhone and computers: **dimts-voice.vercel.app**"
+   ],
+   "am": [
+    "በድምፅ ከጻፉ በኋላ ጽሑፉ አንዳንዴ **ሁለት ጊዜ** ይጻፍ ነበር። ተስተካክሏል።",
+    "መተግበሪያው ለiPhone እና ለኮምፒውተር በድረ ገጽም አለ፦ **dimts-voice.vercel.app**"
+   ],
+   "om": [
+    "Erga sagaleen barreessitanii booda barreeffamni yeroo tokko tokko **si'a lama** barreeffama ture. Sirreeffameera.",
+    "Appichi iPhone fi kompiitaraaf marsariitii irrattis jira: **dimts-voice.vercel.app**"
+   ],
+   "ti": [
+    "ብድምጺ ምስ ጸሓፍኩም እቲ ጽሑፍ ሓደ ሓደ ግዜ **ክልተ ግዜ** ይጽሓፍ ነይሩ። ተኣሪሙ ኣሎ።",
+    "እቲ መተግበሪ ን iPhone ን ኮምፒተርን ኣብ መርበብ'ውን ኣሎ፦ **dimts-voice.vercel.app**"
+   ]
+  }
+ },
+ {
   "version": "0.2.2",
   "date": "2026-12-30",
   "title": {

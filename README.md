@@ -2,7 +2,7 @@
 
 ![Dimts: Amharic and English voice to text, on the phone and without internet](docs/images/banner.png)
 
-**[Download for Android](https://github.com/Abenezer-Fekadu/dimts/releases/latest)**
+**[Open the web app](https://dimts-voice.vercel.app)** · **[Download for Android](https://github.com/Abenezer-Fekadu/dimts/releases/latest)**
 
 Amharic and English voice to text that works without internet. Speech recognition is [tinyasr](https://github.com/dkaraush/tinyasr),
 running on the user's own device: no server, no account, no cost per minute.

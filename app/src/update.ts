@@ -71,6 +71,8 @@ export function justUpdated(): boolean {
 }
 
 export function startUpdates(engineFiles: string[]) {
+  // the very first visit: nothing is new to someone who just came
+  if (!localStorage.getItem(SEEN) && !localStorage.getItem("dimts-prefs")) localStorage.setItem(SEEN, __VERSION__);
   const every = () => { if (navigator.onLine && Date.now() - lastCheck() > 6 * 3.6e6) check(); };
   setTimeout(every, 4000);
   addEventListener("online", every);

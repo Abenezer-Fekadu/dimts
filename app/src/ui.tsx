@@ -235,6 +235,7 @@ export function useListen(o: { onDone: (w: Word[], sec: number, left: boolean) =
     setLevel(0); setPhase("finishing");
     let words: Word[] = [];
     try { words = await c.live.stop(); } catch (e) { toast(explain(e)); }
+    c.live = undefined;
     set({ listening: false });
     setPhase("idle");
     o.onDone(words, c.n / 16000, c.gone);
@@ -243,7 +244,7 @@ export function useListen(o: { onDone: (w: Word[], sec: number, left: boolean) =
   const latest = useRef(stop);
   latest.current = stop;
   useEffect(() => () => { r.current.gone = true; latest.current(); }, []);
-  return { phase, text, level: paused ? 0 : level, sec, paused, pause, start, stop, toggle: () => (phase === "idle" ? start() : stop()) };
+  return { phase, text, /** False as soon as onDone has the words: the last text may be drawn only after that. */ going: () => !!r.current.live, level: paused ? 0 : level, sec, paused, pause, start, stop, toggle: () => (phase === "idle" ? start() : stop()) };
 }
 
 export type Listen = Omit<ReturnType<typeof useListen>, "toggle"> & { toggle: () => void };

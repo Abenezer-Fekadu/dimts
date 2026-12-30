@@ -19,7 +19,7 @@ export function Dictate({ go }: { /** Listen right away. */ go?: boolean }) {
   const l = useListen({ onDone: (w, _, left) => { if (!left) api.current?.settle(join(w)); else if (w.length) keep([md, join(w).replace(/\n+/g, "\n\n")].filter(Boolean).join(" ")); } });
   const busy = l.phase !== "idle", has = !busy && !!md.trim();
   const keep = (s: string) => { setMd(s); localStorage.setItem(DRAFT, s); };
-  useEffect(() => { if (l.phase === "on" || l.phase === "finishing") api.current?.live(join(l.text.words), join(l.text.open)); }, [l.text]);
+  useEffect(() => { if (l.going() && (l.phase === "on" || l.phase === "finishing")) api.current?.live(join(l.text.words), join(l.text.open)); }, [l.text]);
   // once: coming back here later must not open the microphone by itself
   useEffect(() => { if (go) { rename("dictate"); l.start(); } }, []);
   const save = async () => {
