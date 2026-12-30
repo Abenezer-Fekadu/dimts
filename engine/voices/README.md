@@ -3,12 +3,11 @@
 Turns 1.6 seconds of speech into 96 numbers that are close together for the same person. The app groups them
 (`app/src/voices/group.ts`). It is small (586 thousand weights, 0.6 MB), runs on the device and keeps no voice profiles.
 
-**State: still in training. The weights inside the app (`voices.bin`, `app/src/voices/voices.wasm`) are an untrained
-placeholder until training ends. Do not release before that.**
+Trained in 5,000 steps (see below) and part of the app since 0.6.0.
 
 | | |
 |---|---|
-| `model/voices.pt` | the trained weights so far (PyTorch), now from step 3,000 of 5,000 |
+| `model/voices.pt` | the trained weights (PyTorch) |
 | `voices.bin` | the weights as the app reads them, 8 bits each, made by `train/export.py` |
 | `src/` | the Rust code that runs them, built for the browser by `build.sh` |
 | `train/` | everything to train and test it again: `data.sh`, `train.py`, `eval.py`, `score.mjs` |
@@ -28,6 +27,8 @@ The part of the talking that is given to the right person. No voice in these tes
 | 3,000 | found by the app (0.25) | 95.5% | 87.7% | 88.8% | 82.0% |
 | 3,000, new grouping | given | 99.4% | 97.9% | 100% | 77.5% |
 | 3,000, new grouping | found by the app (0.35) | 94.5% | 91.4% | 87.5% | 84.0% |
+| **5,000, in the app** | given | **99.4%** | **97.7%** | **100%** | **77.6%** |
+| **5,000, in the app** | found by the app (0.3) | **96.2%** | **90.8%** | **88.7%** | **82.6%** |
 | | everything given to one person | 42.2% | 58.1% | 100% | 78.0% |
 
 How to read them:
@@ -39,6 +40,8 @@ How to read them:
   same sex. An earlier test took two readings of a sentence for two people; that was wrong, and its numbers were dropped.
 - The way of grouping (smoothing over neighbours, then k-means) and the setting for finding the number of people were
   chosen on these same tests, so expect a little less on new recordings.
+- Finding the number of people is the weak part: right for 82% of the Arabic talks, 67% of the Amharic pairs, 65% of the single
+  readers and 14% of the meeting excerpts. Choosing the number helps.
 - Not tested: Afaan Oromo, Tigrinya, real Amharic conversations.
 
 Up to step 3,000 the voices were joined pair by pair; the new grouping is what the app does now.

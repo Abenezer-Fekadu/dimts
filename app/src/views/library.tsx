@@ -148,6 +148,13 @@ function Player({ url, loud, item, audio, now, setNow, tick, free }: { /** While
 }
 
 const SIZES: Record<"tall" | "wide", CueOptions> = { tall: { lineChars: 18, lines: 2, maxSec: 3.5 }, wide: { ...DEFAULTS, lineChars: 38 } };
+/** Typing is kept here: the page is drawn again many times a second while the recording plays. */
+function Title({ now, hint, save }: { now: string; hint: string; save: (v: string) => void }) {
+  const [v, setV] = useState(now);
+  useEffect(() => setV(now), [now]);
+  return <input class="title" value={v} placeholder={hint} aria-label={t("title")} onInput={(e) => setV(e.currentTarget.value)} onChange={() => v !== now && save(v)} />;
+}
+
 function Subtitles({ item, name: who, now, play, out }: { item: Item; name: (who: number) => string; now: number; play: (s: number) => void; out: (ext: string, text: string, type?: string) => void }) {
   const [size, setSize] = useState<"tall" | "wide">("tall"), list = useMemo(() => cues(item.words, { ...SIZES[size], name: who }), [item.words, item.names, size]);
   const cur = list.find((c) => now >= c.start && now < c.end) ?? list.find((c) => c.start >= now) ?? list[0];
@@ -241,7 +248,7 @@ export function ItemView({ id, at }: { id: string; at?: string }) {
   const note = (s: string) => { if (s !== fresh.current?.note) change(sound ? { note: s } : { note: s, words: wordsOf(toText(s)) }); };
 
   return (
-    <Page title={<input class="title" value={item.title} placeholder={t(KIND[item.kind])} aria-label={t("title")} onChange={(e) => change({ title: e.currentTarget.value })} />}
+    <Page title={<Title now={item.title} hint={t(KIND[item.kind])} save={(title) => change({ title })} />}
       sub={<>{day(item.created)}{sound && ` · ${short(item.dur)} · ${tr ? intoName(to) : langName(item.lang)}`}</>} up="library" tone={TONE[item.kind]}
       action={<><button type="button" class="icon" onClick={out.show} aria-label={t("share")} disabled={!plain && !item.note}><Icon n="share" /></button><button type="button" class="icon" onClick={menu.show} aria-label={t("more")}><Icon n="more" /></button></>}>
       {job ? <div class="notice"><p>{t(job.song ? "listenSong" : "working")} · {pct(job)}%</p><div class="bead" style={{ "--part": pct(job) + "%" }}><i /></div></div>

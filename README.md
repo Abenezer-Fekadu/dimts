@@ -9,7 +9,7 @@ running on the user's own device: no server, no account, no cost per minute.
 
 | | Runs as | Size |
 |---|---|---|
-| Android 7+ | app, with a voice keyboard for every other app | 35 MB with Amharic inside, or 1.3 MB "lite" |
+| Android 7+ | app, with a voice keyboard for every other app | 35 MB with Amharic inside, or 1.9 MB "lite" |
 | iPhone (iOS 16.4+), Windows, Linux, Mac, Chromebook, Android | web app, installed from the browser | 0.5 MB + 34 MB for each language, once |
 
 - **Dictate** into a page with headings, lists, tasks and highlights (Markdown underneath), then send or copy it.
@@ -35,13 +35,15 @@ running on the user's own device: no server, no account, no cost per minute.
 
 | Home | Dictate | A recording as text |
 |:---:|:---:|:---:|
-| <img src="docs/images/home.png" width="240" alt="Home page: record, voice notes, live captions, forms and a to-do list"> | <img src="docs/images/dictate.png" width="240" alt="Dictating: settled text in black, the words just heard in green"> | <img src="docs/images/recording.png" width="240" alt="An Amharic recording playing, the word being said lit up in gold, with the woven player below"> |
+| <img src="docs/images/home.png" width="240" alt="Home page: record, voice notes, money notebook, live captions and a to-do list"> | <img src="docs/images/dictate.png" width="240" alt="Dictating: settled text in black, the words just heard in green"> | <img src="docs/images/recording.png" width="240" alt="An Amharic recording playing, the word being said lit up in gold, with the woven player below"> |
 | **Live captions** | **Forms** | **What the answers say** |
 | <img src="docs/images/captions.png" width="240" alt="Live captions in large Amharic letters on black"> | <img src="docs/images/forms.png" width="240" alt="Your own forms on top, ready-made forms to start from below"> | <img src="docs/images/results.png" width="240" alt="Results of a form: counts for each choice, average and total of numbers, and the entries"> |
 | **To do and your week** | **Voice keyboard, set up in three steps** | **Dark** |
 | <img src="docs/images/todo.png" width="240" alt="To-do list, recent texts and the week as a woven border"> | <img src="docs/images/keyboard.png" width="240" alt="The three steps to turn on the voice keyboard"> | <img src="docs/images/dark.png" width="240" alt="Home page in dark colours"> |
 | **Reminders** | **Letters** | **Study cards** |
 | <img src="docs/images/remind.png" width="240" alt="Setting a reminder: tomorrow at 9:00, also shown as 3:00 in the morning on the Ethiopian clock"> | <img src="docs/images/letter.png" width="240" alt="A job application in Amharic written from a few answers, with the Ethiopian date"> | <img src="docs/images/study.png" width="240" alt="A study card: a sentence from a lecture with the missing word shown"> |
+| **Tools** | **Money notebook** | **Who said what** |
+| <img src="docs/images/tools.png" width="240" alt="Every tool on one page, each with a line that says what it is for"> | <img src="docs/images/money.png" width="240" alt="Money left today, who owes whom, and the entries"> | <img src="docs/images/voices.png" width="240" alt="Two people told apart, each with a name and a share of the talking"> |
 
 <sub>Real screens. The speech in the recording and captions is from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0), written by the app itself.</sub>
 
@@ -105,7 +107,7 @@ Download, resume, switching and passing the pack on as a file follow from the li
    Once, before the first time, add the repository secrets `DIMTS_KEYSTORE_BASE64` (the key file as base64) and `DIMTS_KEYSTORE_PASSWORD`.
 
 The web app notices a new version by itself and starts it when nobody is in the middle of something. The Android app shows
-the notes and offers the 1.3 MB APK; downloaded languages stay.
+the notes and offers the 1.9 MB APK; downloaded languages stay.
 
 ### Translation
 
@@ -133,7 +135,13 @@ longer vowels) over louder instruments: 73.7% word error before, 31.9% after. Re
 
 This is read speech. Expect more mistakes with noise, distance from the microphone, dialects and several people talking.
 
+**Who said what.** Tested on voices the model never learned from: 97.7% of the talking went to the right person for a man and
+a woman taking turns in Amharic, 99.4% for 2 to 4 people in Arabic, when the number of people is given. These talks were put
+together from separate recordings. In 30-second excerpts of real English meetings with people talking over each other it was
+77.6%, no better than giving everything to one person. All results: [engine/voices](engine/voices/README.md).
+
 ## Licences
 
 tinyasr and its models: Apache-2.0 (`engine/tinyasr/LICENSE`), trained mainly on YODAS v3 (CC BY 3.0). Silero VAD: MIT.
 mediabunny: MPL-2.0. Preact: MIT.
+The voice model was trained here on the Multilingual Spoken Words Corpus and Speech Commands (both CC BY 4.0).

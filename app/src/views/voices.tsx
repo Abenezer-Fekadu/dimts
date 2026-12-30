@@ -75,7 +75,7 @@ export function Voices({ id }: { id: string }) {
             <p class="lead">{t("voFound", { n: done.length })}</p>
             <div class="voices">{done.map((p, k) => <div class="voice" key={p} data-who={p % 6}>
               <button type="button" class="hear" onClick={() => hear(p)} aria-label={t("voHear")} aria-pressed={on === p}><Icon n={on === p ? "pause" : "play"} s={20} fill={on !== p} /></button>
-              <label><input value={item.names?.[p] ?? ""} placeholder={t("person", { n: p + 1 })} aria-label={t("voName") + " " + (p + 1)} onChange={(e) => { const names = Array.from({ length: Math.max(p + 1, item.names?.length ?? 0) }, (_, i) => fresh.current!.names?.[i] ?? ""); names[p] = e.currentTarget.value.trim(); save({ names }); }} /><small>{t("voShare", { n: Math.round((100 * time[k]) / all) })}</small></label>
+              <label><Name n={p + 1} now={item.names?.[p] ?? ""} save={(v) => { const names = Array.from({ length: Math.max(p + 1, fresh.current!.names?.length ?? 0) }, (_, i) => fresh.current!.names?.[i] ?? ""); names[p] = v; save({ names }); }} /><small>{t("voShare", { n: Math.round((100 * time[k]) / all) })}</small></label>
               <div class="bead" style={{ "--part": (100 * time[k]) / all + "%" }}><i /></div></div>)}</div>
             <button type="button" class="main big" onClick={() => leaveTo(id)}>{t("voSee")}</button>
           </> : one ? <Empty art="forms" title={t("whoSaid")} text={t("voOne")} /> : <button type="button" class="main big" onClick={() => divide(count)}>{t("voStart")}</button>}
@@ -83,6 +83,12 @@ export function Voices({ id }: { id: string }) {
       </>}
     </Page>
   );
+}
+/** What is being typed is kept here: a sample that ends, or another name being saved, must not wipe it. */
+function Name({ n, now, save }: { n: number; now: string; save: (v: string) => void }) {
+  const [v, setV] = useState(now);
+  useEffect(() => setV(now), [now]);
+  return <input value={v} placeholder={t("person", { n })} aria-label={t("voName") + " " + n} onInput={(e) => setV(e.currentTarget.value)} onBlur={() => { if (v.trim() !== now) save(v.trim()); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 /** To the text: back where the person came from there, else in place of this page. */
 async function leaveTo(id: string) { if (cameFrom === id) { cameFrom = ""; await back(); } else replace("item/" + id); }

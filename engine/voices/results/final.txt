@@ -1,0 +1,13 @@
+Arabic EER 0.080 at 0.25
+alike 0.15  arabic 0.878 (number 0.58)  amharic 0.708 (number 0.25)  one 0.957 (number 0.90)  meeting 0.786 (number 0.07)
+alike 0.20  arabic 0.940 (number 0.76)  amharic 0.786 (number 0.40)  one 0.934 (number 0.83)  meeting 0.801 (number 0.07)
+alike 0.25  arabic 0.963 (number 0.84)  amharic 0.857 (number 0.57)  one 0.909 (number 0.75)  meeting 0.819 (number 0.07)
+alike 0.30  arabic 0.962 (number 0.82)  amharic 0.908 (number 0.67)  one 0.887 (number 0.65)  meeting 0.826 (number 0.14)
+alike 0.35  arabic 0.943 (number 0.70)  amharic 0.916 (number 0.65)  one 0.878 (number 0.62)  meeting 0.840 (number 0.21)
+alike 0.40  arabic 0.914 (number 0.53)  amharic 0.906 (number 0.57)  one 0.857 (number 0.53)  meeting 0.808 (number 0.36)
+alike 0.45  arabic 0.849 (number 0.33)  amharic 0.860 (number 0.42)  one 0.830 (number 0.48)  meeting 0.722 (number 0.36)
+alike 0.50  arabic 0.770 (number 0.21)  amharic 0.802 (number 0.25)  one 0.792 (number 0.42)  meeting 0.671 (number 0.21)
+alike 0.55  arabic 0.675 (number 0.02)  amharic 0.722 (number 0.12)  one 0.713 (number 0.25)  meeting 0.591 (number 0.14)
+number given  arabic 0.994 (number 1.00)  amharic 0.977 (number 1.00)  one 1.000 (number 1.00)  meeting 0.776 (number 0.93)
+one person   arabic 0.422 (number 0.00)  amharic 0.581 (number 0.00)  one 1.000 (number 1.00)  meeting 0.780 (number 0.07)
+dev00:2:0.63 dev01:2:0.88 tst00:4:0.78 tst01:1:0.72 trn01:3:0.71 trn02:0:1.00 trn03:2:0.84 trn04:3:0.90 trn05:2:0.55 trn06:3:0.52 trn07:4:0.70 trn08:4:0.75 trn09:2:1.00 sample:2:0.88 

@@ -11,28 +11,28 @@
   "notes": {
    "en": [
     "**Money notebook**: say \"sold 3 kilos of coffee, 900 birr\" or \"Dawit owes me 200\" and it is written down. See what came in, went out and is left for the day, week or month, and who owes whom. Send a reminder, take it to Excel, or lock it with your PIN.",
-    "**Who said what**: in a recording of a meeting or an interview, each person gets a colour and the name you give them. The names go along into the text you share, the subtitles and the minutes.",
+    "**Who said what**: in a recording of a meeting or an interview, each person gets a colour and the name you give them. The names go along into the text you share, the subtitles and the minutes. Works best when people take turns.",
     "**Tools**: everything beyond talking and recording is now on one page, each with a line that says what it is for.",
     "Under a recording you see at once what you can do with it next.",
     "Everything works without internet once your language is on the device. Only free translation and updates need a connection."
    ],
    "am": [
     "**የገንዘብ ደብተር**፦ “ሦስት ኪሎ ቡና በ900 ብር ሸጥኩ” ወይም “ዳዊት 200 ብር አለበት” ይበሉ፤ ይመዘገባል። የቀኑን፣ የሳምንቱንና የወሩን ገቢ፣ ወጪና ቀሪ፣ እንዲሁም ማን ለማን ዕዳ እንዳለበት ያያሉ። ማስታወሻ ይላኩ፣ ወደ Excel ያውጡ፣ ወይም በPIN ይቆልፉ።",
-    "**ማን ምን አለ**፦ በስብሰባ ወይም በቃለ መጠይቅ ቅጂ እያንዳንዱ ሰው ቀለምና የሰጡትን ስም ያገኛል። ስሞቹ በሚያጋሩት ጽሑፍ፣ በቪዲዮ ጽሑፍና በቃለ ጉባኤ ውስጥም ይገባሉ።",
+    "**ማን ምን አለ**፦ በስብሰባ ወይም በቃለ መጠይቅ ቅጂ እያንዳንዱ ሰው ቀለምና የሰጡትን ስም ያገኛል። ስሞቹ በሚያጋሩት ጽሑፍ፣ በቪዲዮ ጽሑፍና በቃለ ጉባኤ ውስጥም ይገባሉ። ሰዎች በየተራ ሲናገሩ በደንብ ይሠራል።",
     "**መሣሪያዎች**፦ ከመናገርና ከመቅዳት ውጭ ያለው ሁሉ በአንድ ገጽ ላይ ነው፤ እያንዳንዱ ለምን እንደሚጠቅም ተጽፎበታል።",
     "በቅጂው ሥር ቀጥሎ ምን ማድረግ እንደሚችሉ ወዲያው ይታያል።",
     "ቋንቋው አንዴ በመሣሪያው ላይ ካለ ሁሉም ያለ ኢንተርኔት ይሠራል። ግንኙነት የሚፈልጉት ነፃ ትርጉምና ማሻሻያ ብቻ ናቸው።"
    ],
    "om": [
     "**Yaadannoo maallaqaa**: \"sold 3 kilos of coffee, 900 birr\" yookaan \"Dawit owes me 200\" jedhi, ni galmaa'a. Kan gale, kan bahee fi kan hafe guyyaa, torbanii fi ji'aan ilaali; eenyu eenyuuf akka kaffalu argita. Yaadachiisa ergi, gara Excel baasi, yookaan PIN'n cufi.",
-    "**Eenyu maal jedhe**: waraabbii walga'ii yookaan gaaffii fi deebii keessatti namni hundi halluu fi maqaa ati kenniteef argata. Maqoonni barreeffama ati qooddu, barreeffama viidiyoo fi qabo yaa'ii keessas ni seenu.",
+    "**Eenyu maal jedhe**: waraabbii walga'ii yookaan gaaffii fi deebii keessatti namni hundi halluu fi maqaa ati kenniteef argata. Maqoonni barreeffama ati qooddu, barreeffama viidiyoo fi qabo yaa'ii keessas ni seenu. Yeroo namoonni dabaree dabareen dubbatan caalaatti hojjeta.",
     "**Meeshaalee**: dubbachuu fi waraabuun ala wanti jiru hundi amma fuula tokko irra jira, tokkoon tokkoon isaa maaliif akka fayyadu barreeffameera.",
     "Waraabbii jalatti itti aansuun maal gochuu akka dandeessu battalumatti argita.",
     "Afaan kee meeshaa irra erga ta'ee booda hundi interneetii malee hojjeta. Hiikkaa bilisaa fi haaromsa qofatu walqunnamtii barbaada."
    ],
    "ti": [
     "**መዝገብ ገንዘብ**፦ “ሦስት ኪሎ ቡና በ900 ብር ሸጥኩ” ወይ “Dawit owes me 200” በሉ፣ ይምዝገብ። ናይ መዓልቲ፣ ናይ ሰሙንን ናይ ወርሕን ዝኣተወ፣ ዝወጸን ዝተረፈን፣ ከምኡ'ውን መን ንመን ዕዳ ከም ዘለዎ ትርእዩ። መዘኻኸሪ ስደዱ፣ ናብ Excel ኣውጽኡ፣ ወይ ብPIN ዕጸውዎ።",
-    "**መን እንታይ ኢሉ**፦ ኣብ ቅዳሕ ኣኼባ ወይ ቃለ መሕትት ነፍሲ ወከፍ ሰብ ሕብርን ዝሃብኩምዎ ስምን ይረክብ። ኣስማት ኣብቲ ተካፍልዎ ጽሑፍ፣ ኣብ ጽሑፍ ቪድዮን ኣብ ቃለ ጉባኤን ይኣትዉ።",
+    "**መን እንታይ ኢሉ**፦ ኣብ ቅዳሕ ኣኼባ ወይ ቃለ መሕትት ነፍሲ ወከፍ ሰብ ሕብርን ዝሃብኩምዎ ስምን ይረክብ። ኣስማት ኣብቲ ተካፍልዎ ጽሑፍ፣ ኣብ ጽሑፍ ቪድዮን ኣብ ቃለ ጉባኤን ይኣትዉ። ሰባት ብተራ ክዛረቡ ከለዉ ይሓይሽ።",
     "**መሳርሒታት**፦ ካብ ምዝራብን ምቕዳሕን ወጻኢ ዘሎ ኩሉ ሕጂ ኣብ ሓደ ገጽ ኣሎ፤ ነፍሲ ወከፉ ንምንታይ ከም ዝጠቅም ተጻሒፍዎ።",
     "ትሕቲ ቅዳሕ ቀጺልኩም እንታይ ክትገብሩ ከም እትኽእሉ ብኡንብኡ ይርአ።",
     "ቋንቋኹም ኣብቲ መሳርሒ ምስ ሃለወ ኩሉ ብዘይ ኢንተርነት ይሰርሕ። ርክብ ዘድልዮም ነጻ ትርጉምን ምምሕያሽን ጥራይ እዮም።"
