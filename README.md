@@ -42,8 +42,8 @@ npm test
 npm run build      # -> app/dist, a static site
 ```
 
-Host `app/dist` on any static host over HTTPS (browsers require it for the microphone). `app/vercel.json` is ready for
-Vercel with `app` as the root directory. The service worker adds the headers engine threads need if the host can't.
+Host `app/dist` on any static host over HTTPS (browsers require it for the microphone). On Vercel, import this
+repository and press Deploy: `vercel.json` has the settings, and every push to `main` updates the site. The service worker adds the headers engine threads need if the host can't.
 
 ### Android
 
